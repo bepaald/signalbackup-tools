@@ -45,7 +45,7 @@ bool SignalBackup::prepareOutputDirectory(std::string const &directory, bool ove
     }
   }
 
-  // directory exists, but is it a dir?
+  // output exists, but is it a dir?
   if (!bepaald::isDir(directory))
   {
     Logger::error("`", directory, "' is not a directory.");

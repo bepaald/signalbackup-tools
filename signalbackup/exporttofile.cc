@@ -203,7 +203,10 @@ bool SignalBackup::exportBackupToFile(std::string const &filename, std::string c
         {
           if (!missingAttachmentExpected(rowid, uniqueid))
           {
-            Logger::warning("Attachment data not found (rowid: ", rowid, ", uniqueid: ", uniqueid, ")");
+            if (uniqueid == -1) [[likely]]
+              Logger::warning("Attachment data not found (rowid: ", rowid, ")");
+            else
+              Logger::warning("Attachment data not found (rowid: ", rowid, ", uniqueid: ", uniqueid, ")");
             if (d_showprogress)
               Logger::message_overwrite("  Dealing with table '", table, "'... ", i + 1, "/", results.rows(), " entries...");
           }

@@ -35,9 +35,7 @@
 #include "../logger/logger.h"
 #include "../deepcopyinguniqueptr/deepcopyinguniqueptr.h"
 #include "../groupv2statusmessageproto_typedef/groupv2statusmessageproto_typedef.h"
-#ifdef BEPAALD_BV2_ENABLED
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
-#endif
 
 #include "../common_bytes.h"
 
@@ -253,7 +251,7 @@ class SignalBackup
   inline SignalBackup &operator=(SignalBackup &&other) = default;
   [[nodiscard]] bool exportBackup(std::string const &filename, std::string const &passphrase,
                                   bool overwrite, bool keepattachmentdatainmemory, bool onlydb = false);
-  bool exportXml(std::string const &filename, bool overwrite, std::string self, bool includemms = false, bool keepattachmentdatainmemory = true);
+  bool exportXml(std::string const &filename, bool overwrite, std::string self, bool onlyinsecure, bool includemms, bool keepattachmentdatainmemory);
   bool exportCsv(std::string const &filename, std::string const &table, bool overwrite) const;
   void listThreads() const;
   void listRecipients() const;
@@ -636,7 +634,7 @@ class SignalBackup
   std::string getTranslatedName(std::string const &table, std::string const &old_column_name) const;
   bool writeStickerToDisk(long long int id, std::string const &packid, std::string const &directory,
                           bool overwrite, bool append, std::string *extension) const;
-  long long int getRecipientIdFromField(std::string const &field, std::string const &value, bool withthread) const;
+  long long int getRecipientIdFromField(std::string_view field, std::string const &value, bool withthread) const;
   std::string unicodeToUtf8(uint32_t unicode) const;
   int utf16ToUnicodeCodepoint(uint16_t utf16, uint32_t *codepoint) const;
   std::string makePrintable(std::string_view in) const;
@@ -644,7 +642,6 @@ class SignalBackup
   template <typename T>
   inline void oldGroupMemberTokenizer(std::string_view membersstring, std::vector<T> *members) const;
   bool isBackupV2(std::string const &dir) const;
-#ifdef BEPAALD_BV2_ENABLED
   struct BackupV2ImportState
   {
     std::string filesdir;
@@ -663,8 +660,8 @@ class SignalBackup
   bool initEmptyDatabase();
   bool handleFrame(unsigned char *const data, size_t size, BackupV2ImportState *state);
   bool handleChatItemFrame(BackupV2::Frame const &f, BackupV2ImportState *state);
-  bool handleRecipientFrame(BackupV2::Frame const &f, BackupV2ImportState *state);
-  bool handleChatFrame(BackupV2::Frame const &f, BackupV2ImportState *state);
+  bool handleRecipientFrame(BackupV2::Frame const &f, BackupV2ImportState *state) const;
+  bool handleChatFrame(BackupV2::Frame const &f, BackupV2ImportState *state) const;
   bool handleStickerPackFrame(BackupV2::Frame const &f) const;
   bool handleAccountDataFrame(BackupV2::Frame const &f);
   bool handleAdHocCallFrame(BackupV2::Frame const &f) const;
@@ -678,9 +675,7 @@ class SignalBackup
   long long int bv2GetRecipientIdForAci(std::string const &aci, bool create) const;
   bool bv2BodyRangesToMessageRanges(std::vector<BackupV2::BodyRange> const &ranges, bool includementions,
                                     std::pair<std::unique_ptr<unsigned char []>, size_t> *out) const;
-  static std::string bv2UuidFromBytes(std::pair<unsigned char *, uint64_t> const &bytes);
-  static std::string bv2GroupIdFromMasterKey(std::pair<unsigned char *, uint64_t> const &masterkey);
-#endif
+  std::string groupIdFromMasterKey(std::pair<unsigned char *, uint64_t> const &masterkey) const;
 };
 
 // ONLY FOR DUMMYBACKUP

@@ -614,35 +614,22 @@ bool SignalBackup::exportHtml(std::string const &directory, std::vector<long lon
         // get attachments if any...
         if (messages.valueAsInt(messagecount, "attcount", 0) > 0)
         {
-          d_database.exec(bepaald::concat("SELECT ",
-                                          d_part_table, "._id, ",
-                                          (d_database.tableContainsColumn(d_part_table, "unique_id") ? "unique_id"s : "-1 AS unique_id"), ", ",
-                                          d_part_ct, ", "
-                                          "file_name, ",
-                                          d_part_pending, ", ",
-                                          (d_database.tableContainsColumn(d_part_table, "caption") ? "caption, "s : std::string()),
-                                          "sticker_pack_id, ",
-                                          d_mms_table, ".date_received AS date_received "
-                                          "FROM ", d_part_table, " "
-                                          "LEFT JOIN ", d_mms_table, " ON ", d_mms_table, "._id = ", d_part_table, ".", d_part_mid, " "
-                                          "WHERE ", d_part_mid, " IS ? "
-                                          "AND quote IS ? "
-                                          " ORDER BY display_order ASC, ", d_part_table, "._id ASC"), {msg_info.msg_id, 0}, msg_info.attachment_results);
-
-          d_database.exec(bepaald::concat("SELECT ",
-                                          d_part_table, "._id, ",
-                                          (d_database.tableContainsColumn(d_part_table, "unique_id") ? "unique_id"s : "-1 AS unique_id"), ", ",
-                                          d_part_ct, ", "
-                                          "file_name, ",
-                                          d_part_pending, ", ",
-                                          (d_database.tableContainsColumn(d_part_table, "caption") ? "caption, "s : std::string()),
-                                          "sticker_pack_id, ",
-                                          d_mms_table, ".date_received AS date_received "
-                                          "FROM ", d_part_table, " "
-                                          "LEFT JOIN ", d_mms_table, " ON ", d_mms_table, "._id = ", d_part_table, ".", d_part_mid, " "
-                                          "WHERE ", d_part_mid, " IS ? "
-                                          "AND quote IS ? "
-                                          " ORDER BY display_order ASC, ", d_part_table, "._id ASC"), {msg_info.msg_id, 1}, msg_info.quote_attachment_results);
+          std::string attquery(bepaald::concat("SELECT ",
+                                               d_part_table, "._id, ",
+                                               (d_database.tableContainsColumn(d_part_table, "unique_id") ? "unique_id"s : "-1 AS unique_id"), ", ",
+                                               d_part_ct, ", "
+                                               "file_name, ",
+                                               d_part_pending, ", ",
+                                               (d_database.tableContainsColumn(d_part_table, "caption") ? "caption, "s : std::string()),
+                                               "sticker_pack_id, ",
+                                               d_mms_table, ".date_received AS date_received "
+                                               "FROM ", d_part_table, " "
+                                               "LEFT JOIN ", d_mms_table, " ON ", d_mms_table, "._id = ", d_part_table, ".", d_part_mid, " "
+                                               "WHERE ", d_part_mid, " IS ? "
+                                               "AND quote IS ? "
+                                               " ORDER BY display_order ASC, ", d_part_table, "._id ASC"));
+          d_database.exec(attquery, {msg_info.msg_id, 0}, msg_info.attachment_results);
+          d_database.exec(attquery, {msg_info.msg_id, 1}, msg_info.quote_attachment_results);
         }
         // check attachments for long message body -> replace cropped body & remove from attachment results
         bool haslongbody = setLongMessageBody(&msg_info.body, &attachment_results);
@@ -728,8 +715,9 @@ bool SignalBackup::exportHtml(std::string const &directory, std::vector<long lon
 
         // set no background on msg bubble
         bool issticker = (attachment_results.rows() == 1 && !attachment_results.isNull(0, "sticker_pack_id"));
-        if ((msg_info.only_emoji && msg_info.quote_id == 0 && !attachment_results.rows()) ||  // single emoji, no quote, no attachments
-            issticker)                                                                        // or sticker
+        if (msg_info.quote_id == 0 &&                                // message with quote always has bubble
+            ((msg_info.only_emoji && !attachment_results.rows()) ||  // single emoji, no attachments
+             issticker))                                             // or sticker
           msg_info.nobackground = true;
 
         // same for quote_body!

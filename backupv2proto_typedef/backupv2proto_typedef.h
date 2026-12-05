@@ -281,7 +281,8 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // 1, aci
                        protobuffer::optional::ENUM, // AvatarColor
                        protobuffer::optional::BYTES, // key transparency data
                        protobuffer::optional::UINT64, // blocked_at
-                       Name // 24, shared name
+                       Name, // shared name
+                       protobuffer::optional::UINT64 // 25, hidden_at
                        > Contact;
 
 typedef ProtoBufParser<protobuffer::optional::BYTES, // id
@@ -311,7 +312,7 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // id
 typedef ProtoBufParser<protobuffer::optional::ENUM, // attributes
                        protobuffer::optional::ENUM, // members
                        protobuffer::optional::ENUM, // addfrominvitelink
-                       protobuffer::optional::ENUM // memberlabel
+                       protobuffer::optional::ENUM  // memberlabel
                        > AccessControl;
 
 typedef ProtoBufParser<protobuffer::optional::STRING, // title            \.
@@ -322,18 +323,18 @@ typedef ProtoBufParser<protobuffer::optional::STRING, // title            \.
 
 typedef ProtoBufParser<protobuffer::DUMMY, // dummy
                        GroupAttributeBlob, // title
-                       protobuffer::optional::STRING,
-                       GroupAttributeBlob, // avatarurl
-                       AccessControl,
+                       protobuffer::optional::STRING, // avatarurl
+                       GroupAttributeBlob, // disappearing message timer
+                       AccessControl, // 5
                        protobuffer::optional::UINT32, // version
                        std::vector<Member>,
                        std::vector<MemberPendingProfileKey>,
                        std::vector<MemberPendingAdminApproval>,
-                       protobuffer::optional::BYTES, // invite link password
-                       GroupAttributeBlob, // desc
+                       protobuffer::optional::BYTES, // 10, invite link password
+                       GroupAttributeBlob, // description
                        protobuffer::optional::BOOL, // announcements only
                        std::vector<MemberBanned>,
-                       protobuffer::optional::BOOL // terminated
+                       protobuffer::optional::BOOL // 14, terminated
                        > GroupSnapShot;
 
 typedef ProtoBufParser<protobuffer::optional::BYTES, // masterkey
@@ -343,7 +344,8 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // masterkey
                        GroupSnapShot,
                        protobuffer::optional::BOOL, // blocked
                        protobuffer::optional::ENUM, // AvatarColor
-                       protobuffer::optional::UINT64 // blocked_at
+                       protobuffer::optional::UINT64, // blocked_at
+                       protobuffer::optional::BOOL // deleted tombstone
                        > Group;
 
 typedef ProtoBufParser<protobuffer::optional::STRING, // name
@@ -467,7 +469,9 @@ typedef ProtoBufParser<protobuffer::optional::UINT64, // target sent timestamp
                        protobuffer::optional::UINT64, // author id
                        Text,
                        std::vector<QuotedAttachment>, // QuotedAttachment
-                       protobuffer::optional::ENUM // type
+                       protobuffer::optional::ENUM,   // type
+                       protobuffer::optional::BOOL,   //   \ oneof   unknown private reply
+                       protobuffer::optional::UINT64  //   /         private reply group recipient_id
                        > Quote;
 typedef ProtoBufParser<Quote,
                        Text,
@@ -575,7 +579,9 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // updater
                        protobuffer::optional::BYTES  // inviter
                        > GroupMemberAddedUpdate;
 
-typedef ProtoBufParser<protobuffer::optional::BYTES> GroupTerminateChangeUpdate; // updater aci
+typedef ProtoBufParser<protobuffer::optional::BYTES, // updater aci
+                       protobuffer::optional::BOOL   // deletedata
+                       > GroupTerminateChangeUpdate;
 typedef GroupTerminateChangeUpdate GroupMemberLeftUpdate; // aci
 typedef GroupTerminateChangeUpdate SelfInvitedToGroupUpdate; // inveter aci
 typedef GroupTerminateChangeUpdate SelfInvitedOtherUserToGroupUpdate; //invitee id
@@ -601,7 +607,8 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // updater
                        > GroupInvitationRevokedUpdate; // remover
 
 typedef ProtoBufParser<protobuffer::optional::BYTES, // removerer aci
-                       protobuffer::optional::BYTES // removed aci
+                       protobuffer::optional::BYTES, // removed aci
+                       protobuffer::optional::BOOL // delete data
                        > GroupMemberRemovedUpdate;
 typedef GroupMemberRemovedUpdate GroupInvitationAcceptedUpdate; // inviter, new member
 typedef GroupMemberRemovedUpdate GroupInvitationDeclinedUpdate; // inviter, invitee

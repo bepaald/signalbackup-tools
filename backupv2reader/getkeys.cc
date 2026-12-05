@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "backupv2reader.h"
 
 #include "../common_be.h"
@@ -89,7 +87,11 @@ bool BackupV2Reader::getKeys()
   }
   // iv needs to be 16 bytes for CTR mode, but only 12 bytes is in metadata (Signal adds 4 bytes for the counter themselves)
   int constexpr metadata_iv_padded_size = 16;
+#if __cpp_lib_smart_ptr_for_overwrite >= 202002L
   std::unique_ptr<unsigned char []> metadata_iv_padded = std::make_unique_for_overwrite<unsigned char []>(metadata_iv_padded_size);
+#else
+  std::unique_ptr<unsigned char []> metadata_iv_padded = std::make_unique<unsigned char []>(metadata_iv_padded_size);
+#endif
   std::memcpy(metadata_iv_padded.get(), metadata_iv, metadata_iv_size);
   std::memset(metadata_iv_padded.get() + metadata_iv_size, 0, 4);
 
@@ -145,5 +147,3 @@ bool BackupV2Reader::getKeys()
 
 #undef BACKUP_KEY_INFO
 #undef LOCAL_BACKUP_METADATA_KEY_INFO
-
-#endif

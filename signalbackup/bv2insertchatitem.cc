@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include <functional>
@@ -654,7 +652,7 @@ bool SignalBackup::bv2InsertChatItem(BackupV2::ChatItem const &ci, long long int
   if (message_extras.has_value())
     columns.emplace_back("message_extras", toBlob(message_extras.value()));
   for (auto const &m : mentions) // mentions_self
-    if (bv2GetRecipientIdForAci(bv2UuidFromBytes(m.getFieldView<3>().value()), false) == d_selfid)
+    if (bv2GetRecipientIdForAci(bepaald::bytesToUuidString(m.getFieldView<3>().value()), false) == d_selfid)
     {
       columns.emplace_back("mentions_self", 1);
       break;
@@ -690,7 +688,7 @@ bool SignalBackup::bv2InsertChatItem(BackupV2::ChatItem const &ci, long long int
   // MENTIONS
   for (auto const &m : mentions)
   {
-    long long int mention_rid = bv2GetRecipientIdForAci(bv2UuidFromBytes(m.getFieldView<3>().value()), true);
+    long long int mention_rid = bv2GetRecipientIdForAci(bepaald::bytesToUuidString(m.getFieldView<3>().value()), true);
     if (mention_rid == -1) [[unlikely]]
       continue;
     if (!insertRow("mention",
@@ -740,5 +738,3 @@ bool SignalBackup::bv2InsertChatItem(BackupV2::ChatItem const &ci, long long int
 
   return true;
 }
-
-#endif

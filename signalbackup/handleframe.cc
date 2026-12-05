@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
@@ -134,5 +132,3 @@ bool SignalBackup::handleFrame(unsigned char *const data, size_t size, BackupV2I
 
   return true;
 }
-
-#endif

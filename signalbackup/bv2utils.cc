@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include <openssl/hmac.h>
@@ -28,65 +26,6 @@
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
 #include "../messagerangeproto_typedef/messagerangeproto_typedef.h"
 #include "../protobufparser/protobufparser.h"
-
-// 16 raw bytes -> "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-std::string SignalBackup::bv2UuidFromBytes(std::pair<unsigned char *, uint64_t> const &bytes)
-{
-  if (!bytes.first || bytes.second != 16) [[unlikely]]
-    return std::string();
-
-  std::string hex = bepaald::bytesToHexString(bytes.first, bytes.second, true);
-  return hex.substr(0, 8) + '-' + hex.substr(8, 4) + '-' + hex.substr(12, 4) + '-' + hex.substr(16, 4) + '-' + hex.substr(20);
-}
-
-/*
-  The group id is derived from the group master key through zkgroup's
-  GroupSecretParams::derive_from_master_key(), which uses Sho (ShoHmacSha256):
-
-    sho = Sho::new("Signal_ZKGroup_20200424_GroupMasterKey_GroupSecretParams_DeriveFromMasterKey", masterkey);
-    group_id = sho.squeeze(32);
-
-  ShoHmacSha256:
-    new(label)        : cv = 0^32; absorb_and_ratchet(label)
-    absorb_and_ratchet: cv = HMAC(key = cv, data || 0x00)
-    squeeze(n)        : output block i = HMAC(key = cv, BE64(i) || 0x01)
-                        (then cv = HMAC(key = cv, BE64(n) || 0x02), not needed here)
-
-  See https://github.com/signalapp/libsignal/blob/main/rust/poksho/src/shohmacsha256.rs
-*/
-std::string SignalBackup::bv2GroupIdFromMasterKey(std::pair<unsigned char *, uint64_t> const &masterkey)
-{
-  if (!masterkey.first || masterkey.second != 32) [[unlikely]]
-    return std::string();
-
-  auto hmac = [](unsigned char const *key, unsigned char const *data, size_t datasize, unsigned char *out) STATICLAMBDA
-  {
-    unsigned int outsize = SHA256_DIGEST_LENGTH;
-    return HMAC(EVP_sha256(), key, SHA256_DIGEST_LENGTH, data, datasize, out, &outsize) != nullptr;
-  };
-
-  auto absorb_and_ratchet = [&hmac](unsigned char *cv, unsigned char const *data, size_t datasize)
-  {
-    std::unique_ptr<unsigned char []> input(new unsigned char[datasize + 1]);
-    std::memcpy(input.get(), data, datasize);
-    input[datasize] = 0x00;
-    return hmac(cv, input.get(), datasize + 1, cv);
-  };
-
-  unsigned char cv[SHA256_DIGEST_LENGTH] = {0};
-  std::string_view constexpr label("Signal_ZKGroup_20200424_GroupMasterKey_GroupSecretParams_DeriveFromMasterKey");
-  if (!absorb_and_ratchet(cv, reinterpret_cast<unsigned char const *>(label.data()), label.size()) ||
-      !absorb_and_ratchet(cv, masterkey.first, masterkey.second)) [[unlikely]]
-    return std::string();
-
-  // first (and only needed) output block: HMAC(cv, BE64(0) || 0x01)
-  unsigned char squeezeinput[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0x01};
-  unsigned char groupid[SHA256_DIGEST_LENGTH];
-  if (!hmac(cv, squeezeinput, sizeof(squeezeinput), groupid)) [[unlikely]]
-    return std::string();
-
-  return "__signal_group__v2__!" + bepaald::bytesToHexString(groupid, SHA256_DIGEST_LENGTH, true);
-}
 
 long long int SignalBackup::bv2GetRecipientIdForAci(std::string const &aci, bool create) const
 {
@@ -143,7 +82,7 @@ bool SignalBackup::bv2BodyRangesToMessageRanges(std::vector<BackupV2::BodyRange>
     br.addField<1>(static_cast<int32_t>(r.getFieldView<1>().value_or(0)));
     br.addField<2>(static_cast<int32_t>(r.getFieldView<2>().value_or(0)));
     if (mentionaci.has_value())
-      br.addField<3>(bv2UuidFromBytes(mentionaci.value()));
+      br.addField<3>(bepaald::bytesToUuidString(mentionaci.value()));
     else
       br.addField<4>(style.value() - 1);
     brl.addField<1>(br);
@@ -162,5 +101,3 @@ bool SignalBackup::bv2BodyRangesToMessageRanges(std::vector<BackupV2::BodyRange>
   out->second = brl.size();
   return true;
 }
-
-#endif

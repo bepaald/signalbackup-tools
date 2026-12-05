@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
@@ -31,17 +29,16 @@ namespace
   std::any avatarColorToString(std::optional<int64_t> const &color)
   {
     static std::array<std::string_view, 12> constexpr colors{"A100", "A110", "A120", "A130", "A140", "A150",
-                                                              "A160", "A170", "A180", "A190", "A200", "A210"};
+                                                             "A160", "A170", "A180", "A190", "A200", "A210"};
     if (!color.has_value() || color.value() < 0 || color.value() >= static_cast<int64_t>(colors.size()))
       return std::any(nullptr);
-    return std::string(colors[color.value()]);
+    return colors[color.value()];
   }
 
-  std::any optionalString(std::optional<std::string_view> const &s)
+  template <typename T>
+  T valueOrDefault(std::optional<T> const &o)
   {
-    if (!s.has_value() || s->empty())
-      return std::any(nullptr);
-    return std::string(s.value());
+    return o.value_or(T{});
   }
 
   std::string joinNames(std::optional<std::string_view> const &given, std::optional<std::string_view> const &family)
@@ -53,7 +50,7 @@ namespace
   }
 }
 
-bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2ImportState *state)
+bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2ImportState *state) const
 {
   // recipientframe = id + oneof(contact, group, distributionlistitem, self, releasenotes, calllink);
   auto recipient = f.getFieldView<RECIPIENT_FRAMENUMBER>();
@@ -71,8 +68,8 @@ bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2Import
   auto contact = recipient->getFieldView<2>();
   if (contact.has_value())
   {
-    std::string aci = contact->getFieldView<1>().has_value() ? bv2UuidFromBytes(contact->getFieldView<1>().value()) : std::string();
-    std::string pni = contact->getFieldView<2>().has_value() ? bv2UuidFromBytes(contact->getFieldView<2>().value()) : std::string();
+    std::string aci = contact->getFieldView<1>().has_value() ? bepaald::bytesToUuidString(contact->getFieldView<1>().value()) : std::string();
+    std::string pni = contact->getFieldView<2>().has_value() ? bepaald::bytesToUuidString(contact->getFieldView<2>().value()) : std::string();
     auto e164 = contact->getFieldView<4>();
 
     if (aci.empty() && pni.empty() && !e164.has_value())
@@ -104,28 +101,27 @@ bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2Import
     std::any new_rid;
     if (!insertRow("recipient",
                    {{"type", 0},
-                    {"aci", aci.empty() ? std::any(nullptr) : aci},
-                    {"pni", pni.empty() ? std::any(nullptr) : "PNI:" + pni},
-                    {"e164", e164.has_value() ? "+" + bepaald::toString(e164.value()) : std::any(nullptr)},
-                    {"username", optionalString(contact->getFieldView<3>())},
+                    {aci.empty() ? "" : "aci", aci.empty() ? std::any(nullptr) : aci},
+                    {pni.empty() ? "" : "pni", pni.empty() ? std::any(nullptr) : "PNI:" + pni},
+                    {e164.has_value() ? "e164" : "", e164.has_value() ? "+" + bepaald::toString(e164.value()) : std::any(nullptr)},
+                    {contact->getFieldView<3>().has_value() ? "username" : "", valueOrDefault(contact->getFieldView<3>())},
                     {"blocked", contact->getFieldView<5>().value_or(false) ? 1 : 0},
                     {"hidden", static_cast<long long int>(contact->getFieldView<6>().value_or(0))},
                     {"registered", registered},
                     {"unregistered_timestamp", unregistered_timestamp},
-                    {"profile_key", contact->getFieldView<9>().has_value() ? Base64::bytesToBase64String(contact->getFieldView<9>().value()) : std::any(nullptr)},
+                    {contact->getFieldView<9>().has_value() ? "profile_key" : "", contact->getFieldView<9>().has_value() ? Base64::bytesToBase64String(contact->getFieldView<9>().value()) : std::any(nullptr)},
                     {"profile_sharing", contact->getFieldView<10>().value_or(false) ? 1 : 0},
-                    {"profile_given_name", optionalString(contact->getFieldView<11>())},
-                    {"profile_family_name", optionalString(contact->getFieldView<12>())},
-                    {"profile_joined_name", joinNames(contact->getFieldView<11>(), contact->getFieldView<12>())},
-                    {"nickname_given_name", optionalString(nick_given)},
-                    {"nickname_family_name", optionalString(nick_family)},
-                    {"nickname_joined_name", nickname.has_value() ? std::any(joinNames(nick_given, nick_family)) : std::any(nullptr)},
-                    {"note", optionalString(contact->getFieldView<17>())},
-                    {"system_given_name", optionalString(contact->getFieldView<18>())},
-                    {"system_family_name", optionalString(contact->getFieldView<19>())},
-                    {"system_joined_name", (contact->getFieldView<18>().has_value() || contact->getFieldView<19>().has_value()) ?
-                                           std::any(joinNames(contact->getFieldView<18>(), contact->getFieldView<19>())) : std::any(nullptr)},
-                    {"system_nickname", optionalString(contact->getFieldView<20>())},
+                    {contact->getFieldView<11>().has_value() ? "profile_given_name" : "", valueOrDefault(contact->getFieldView<11>())},
+                    {contact->getFieldView<12>().has_value() ? "profile_family_name" : "", valueOrDefault(contact->getFieldView<12>())},
+                    {(contact->getFieldView<11>().has_value() || contact->getFieldView<12>().has_value()) ? "profile_joined_name" : "", joinNames(contact->getFieldView<11>(), contact->getFieldView<12>())},
+                    {nick_given.has_value() ? "nickname_given_name" : "", valueOrDefault(nick_given)},
+                    {nick_family.has_value() ? "nickname_family_name" : "", valueOrDefault(nick_family)},
+                    {nickname.has_value() ? "nickname_joined_name" : "", joinNames(nick_given, nick_family)},
+                    {contact->getFieldView<17>().has_value() ? "note" : "", valueOrDefault(contact->getFieldView<17>())},
+                    {contact->getFieldView<18>().has_value() ? "system_given_name" : "", valueOrDefault(contact->getFieldView<18>())},
+                    {contact->getFieldView<19>().has_value() ? "system_family_name" : "", valueOrDefault(contact->getFieldView<19>())},
+                    {(contact->getFieldView<18>().has_value() || contact->getFieldView<19>().has_value()) ? "system_joined_name" : "", joinNames(contact->getFieldView<18>(), contact->getFieldView<19>())},
+                    {contact->getFieldView<20>().has_value() ? "system_nickname" : "", valueOrDefault(contact->getFieldView<20>())},
                     {"avatar_color", avatarColorToString(contact->getFieldView<21>())}},
                    "_id", &new_rid)) [[unlikely]]
     {
@@ -157,7 +153,7 @@ bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2Import
       ++state->skippedrecipients;
       return true;
     }
-    std::string group_id = bv2GroupIdFromMasterKey(masterkey.value());
+    std::string group_id = groupIdFromMasterKey(masterkey.value());
     if (group_id.empty()) [[unlikely]]
     {
       Logger::error("Failed to derive group id from master key");
@@ -224,7 +220,7 @@ bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2Import
         if (auto labelstring = m.getFieldView<7>(); labelstring.has_value())
           dm.addField<8>(std::string(labelstring.value()));
         decrypted_group.addField<7>(dm);
-        members.emplace_back(bv2UuidFromBytes(userid.value()), role);
+        members.emplace_back(bepaald::bytesToUuidString(userid.value()), role);
       }
 
       for (auto const &pm : snapshot->getFieldView<8>())
@@ -344,5 +340,3 @@ bool SignalBackup::handleRecipientFrame(BackupV2::Frame const &f, BackupV2Import
   ++state->skippedrecipients;
   return true;
 }
-
-#endif

@@ -17,6 +17,9 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+#if OPENSSL_VERSION_NUMBER >= 0x40000000L
+#include <cstdlib>
+#endif
 #include <string>
 #include <vector>
 
@@ -75,6 +78,10 @@ int main(int argc, char *argv[])
 
     return 1;
   }
+
+#if OPENSSL_VERSION_NUMBER >= 0x40000000L
+  std::atexit([]() STATICLAMBDA { OPENSSL_cleanup(); });
+#endif
 
   if (arg.verbose()) [[unlikely]]
     Logger::message("Parsed command line arguments.");
@@ -686,7 +693,7 @@ int main(int argc, char *argv[])
       sb->exportCsv(arg.exportcsv()[i].second, arg.exportcsv()[i].first, arg.overwrite());
 
   if (!arg.exportxml().empty())
-    if (!sb->exportXml(arg.exportxml(), arg.overwrite(), arg.setselfid(), arg.includemms(), SignalBackup::DROPATTACHMENTDATA))
+    if (!sb->exportXml(arg.exportxml(), arg.overwrite(), arg.setselfid(), arg.onlyinsecure(), arg.includemms(), SignalBackup::DROPATTACHMENTDATA))
     {
       Logger::error("Failed to export backup to '", arg.exportxml(), "'");
       return 1;

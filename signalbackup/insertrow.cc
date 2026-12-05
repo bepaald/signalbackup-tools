@@ -96,7 +96,7 @@ bool SignalBackup::insertRowImpl(std::string const &table, std::vector<std::pair
 #endif
 
 #if SQLITE_VERSION_NUMBER < 3035000 // RETURNING was not available prior to 3.35.0
-  if (ret && !returnfield.empty() && returnvalue)
+  if (ret && !returnfield.empty() && returnvalue) [[unlikely]]
   {
     long long int lastid = d_database.lastId();
     ret = d_database.exec("SELECT " + returnfield + " FROM " + table + " WHERE rowid = ?", lastid, &res, d_verbose);

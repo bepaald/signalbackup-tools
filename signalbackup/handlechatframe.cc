@@ -17,14 +17,12 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
 #include "../protobufparser/protobufparser.h"
 
-bool SignalBackup::handleChatFrame(BackupV2::Frame const &f, BackupV2ImportState *state)
+bool SignalBackup::handleChatFrame(BackupV2::Frame const &f, BackupV2ImportState *state) const
 {
   auto chat = f.getFieldView<CHAT_FRAMENUMBER>();
   if (!chat.has_value()) [[unlikely]]
@@ -76,5 +74,3 @@ bool SignalBackup::handleChatFrame(BackupV2::Frame const &f, BackupV2ImportState
 
   return true;
 }
-
-#endif

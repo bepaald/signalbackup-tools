@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 /*
@@ -93,5 +91,3 @@ bool SignalBackup::bv2FinalizeRecipients(BackupV2ImportState *state)
 
   return true;
 }
-
-#endif

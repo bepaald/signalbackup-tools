@@ -57,18 +57,18 @@ long long int SignalBackup::getRecipientIdFromName(std::string const &name, bool
   return -1;
 }
 
-long long int SignalBackup::getRecipientIdFromField(std::string const &field, std::string const &value, bool withthread) const
+long long int SignalBackup::getRecipientIdFromField(std::string_view field, std::string const &value, bool withthread) const
 {
-  if (!d_database.tableContainsColumn("recipient", field))
+  if (!d_database.tableContainsColumn("recipient", field) || field.empty())
     return -1;
 
   SqliteDB::QueryResults results;
-  if (d_database.exec("SELECT recipient._id, thread._id "
-                      "FROM recipient "
-                      "LEFT JOIN thread ON recipient._id = thread." + d_thread_recipient_id +
-                      " WHERE " +
-                      field + " = ?" +
-                      (withthread ? " AND thread._id IS NOT NULL" : ""), value, &results))
+  if (d_database.exec(bepaald::concat("SELECT recipient._id, thread._id "
+                                      "FROM recipient "
+                                      "LEFT JOIN thread ON recipient._id = thread.", d_thread_recipient_id,
+                                      " WHERE ",
+                                      field, " = ?",
+                                      (withthread ? " AND thread._id IS NOT NULL" : "")), value, &results))
   {
     //results.prettyPrint(d_truncate);
 

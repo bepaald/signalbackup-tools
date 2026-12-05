@@ -22,13 +22,11 @@
 #include "../filesqlitedb/filesqlitedb.h"
 #include "../rawfileattachmentreader/rawfileattachmentreader.h"
 #include "../attachmentmetadata/attachmentmetadata.h"
-#ifdef BEPAALD_BV2_ENABLED
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
 #include "../protobufparser/protobufparser.h"
 #include "../backupv2reader/backupv2reader.h"
 #include <chrono>
 #include <iomanip>
-#endif
 
 void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachments, bool inserthugeattachments)
 {
@@ -37,7 +35,6 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
 
   if (isBackupV2(inputdir))
   {
-#ifdef BEPAALD_BV2_ENABLED
     using std::literals::chrono_literals::operator""ms;
 
     Logger::message("Opening Backup V2...");
@@ -115,11 +112,6 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
     Logger::message("Done!");
     d_isbackupv2 = true;
     d_ok = true;
-#else
-    Logger::warning("It appears you are trying to open a Backup V2.");
-    Logger::warning_indent("This backup format is not supported by this build of the tool.");
-    Logger::warning_indent("See https://github.com/bepaald/signalbackup-tools/issues/382");
-#endif
     return;
   }
 
@@ -349,46 +341,6 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
     d_found_sqlite_sequence_in_backup = true;
 #endif
 
-
   Logger::message("Done!");
   d_ok = true;
-}
-
-bool SignalBackup::isBackupV2(std::string const &dir) const
-{
-  /*
-    V2 backup:
-
-    inputdir
-    |- files/
-    |  |- XX/ [probably many directories with 2 char hex names]
-    |- signal-backup-YYYY-MM-DD-hh:mm:ss/ [possibly multiple]
-    |  |- files
-    |  |- main
-    |  |- metadata
-
-   */
-
-  auto isBackupV2Part = [](std::string const &d) STATICLAMBDA
-  {
-    return bepaald::fileOrDirExists(d + "/files") && !bepaald::isDir(d + "/files") &&
-      bepaald::fileOrDirExists(d + "/main") && !bepaald::isDir(d + "/main") &&
-      bepaald::fileOrDirExists(d + "/metadata") && !bepaald::isDir(d + "/metadata");
-  };
-
-  if (bepaald::isDir(dir + "/files"))
-  {
-    // find any directory named 'signal-backup-*'
-    std::error_code ec;
-    std::filesystem::directory_iterator dirit(dir, ec);
-    for (auto const &p : dirit)
-      if (STRING_STARTS_WITH(p.path().filename().string(), "signal-backup-") &&
-          bepaald::isDir(p.path().string()) &&
-          isBackupV2Part(p.path().string()))
-        return true;
-  }
-  else
-    return isBackupV2Part(dir); // wrong directory was passed, but stil...
-
-  return false;
 }

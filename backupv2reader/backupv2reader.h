@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #ifndef BACKUPV2READER_H_
 #define BACKUPV2READER_H_
 
@@ -105,7 +103,5 @@ inline float BackupV2Reader::progress() const
             (d_gunzip_buffer - (d_gunzip_buffer == d_gunzip_stream.avail_out ? 0 : d_gunzip_stream.avail_out))) *
            (d_gzip_current_block_in / d_main_data_gzipped_size))) * 100;
 }
-
-#endif
 
 #endif

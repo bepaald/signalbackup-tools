@@ -37,9 +37,9 @@ This tool first came in to (public) existence to help fix a few issues in the ea
 
 To compile this project, current stable released versions of the following are needed:
 - A C++ compiler supporting at least the C++17 standard (the higher the standard, the better) (between [github actions](https://github.com/bepaald/signalbackup-tools/actions) and local builds, it is tested on around 15 different versions of [GCC](https://gcc.gnu.org), [Clang](https://clang.llvm.org) and MSVC).
-- [OpenSSL](https://www.openssl.org/) (any reasonably recent version from either the 3.X or 1.1x series)
+- [OpenSSL](https://www.openssl.org/) (any reasonably recent version from either the 4.X, 3.X, or 1.1x series)
 - [SQLite3](https://www.sqlite.org/) (any reasonably recent version)
-- [zlib](https://zlib.net/) (optional, required to read the newer 'Backup V2' format, see [below](#backupv2)). When building with CMake, Backup V2 support is enabled automatically if zlib is found (disable with `-DBACKUPV2=OFF`). When building manually or with the `BUILDSCRIPT`, add `-DBEPAALD_BV2_ENABLED` to the compiler flags and `-lz` to the linked libraries.
+- [zlib](https://zlib.net/)
 - Only on Linux: [dbus](https://www.freedesktop.org/wiki/Software/dbus/). Optional, but required by default. See the [compiling](#compiling) section to build without `dbus`. If the program is compiled without `dbus`, operations that need to open the Signal Desktop client database will not work unless the decrypted encryption key is manually provided.
 
 Note that some Linux distributions split their packages depending on whether they are used for compiling programs or not. For example, the `OpenSSL` dependency may require you to install `libssl-dev` (on Debian-like systems), or `openssl-devel` (on Red Hat-like systems). If you need help with this specifically, there are detailed instructions for some common Linux distributions in the [compiling](#compiling) section below (under 'CMake').

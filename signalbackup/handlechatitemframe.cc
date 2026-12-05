@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
@@ -94,5 +92,3 @@ bool SignalBackup::handleChatItemFrame(BackupV2::Frame const &f, BackupV2ImportS
 
   return true;
 }
-
-#endif

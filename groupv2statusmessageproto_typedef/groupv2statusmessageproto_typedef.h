@@ -259,6 +259,8 @@ message DecryptedGroupChange {
   repeated DecryptedModifyMemberLabel    modifyMemberLabels          = 26;
            AccessControl.AccessRequired  newMemberLabelAccess        = 27;
            bool                          terminateGroup              = 28;
+  repeated bytes                         deleteMembersDeleteData     = 64; // ACIs in deleteMembers whose removal requested deleteData // I need to think of something to fix this.... (other than 37 DUMMY's
+           bool                          terminateGroupDeleteData    = 65;
 }
 
 enum EnabledState {
@@ -298,7 +300,9 @@ message DecryptedGroup {
            EnabledState              isAnnouncementGroup       = 12;
   repeated DecryptedBannedMember     bannedMembers             = 13;
            bool                      terminated                = 14;
-           bool                      isPlaceholderGroup        = 64;
+           bool                      isPlaceholderGroup        = 64; // I need to think of something to fix this.... (other than 50 DUMMY's
+           bool                      needsServerSnapshot       = 65;
+           bool                      isDeletedDataTombstone    = 66;
 }
 
 enum EnabledState {
@@ -511,6 +515,12 @@ typedef ProtoBufParser<protobuffer::optional::BOOL> ModifyAnnouncementsOnlyActio
 */
 typedef ProtoBufParser<protobuffer::optional::ENUM> ModifyMemberLabelAccessControlAction;
 
+/* message TerminateGroupAction {
+      bool clearMembership = 1;
+    }
+*/
+typedef ProtoBufParser<protobuffer::optional::BOOL> TerminateGroupAction;
+
 /* message Action {
              bytes                                      sourceServiceId                 = 1;
              uint32                                     revision                        = 2;
@@ -542,7 +552,7 @@ typedef ProtoBufParser<protobuffer::optional::ENUM> ModifyMemberLabelAccessContr
              bytes                                      group_id                        = 25;
     repeated ModifyMemberLabelAction                    modifyMemberLabels              = 26;
              ModifyMemberLabelAccessControlAction       modifyMemberLabelAccess         = 27;
-
+             TerminateGroupAction                       terminate_group                 = 28; // change epoch = 7
 }
 */
 typedef ProtoBufParser<protobuffer::optional::BYTES, protobuffer::optional::UINT32,
@@ -557,7 +567,8 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, protobuffer::optional::UINT
                        ModifyInviteLinkPasswordAction, ModifyDescriptionAction, ModifyAnnouncementsOnlyAction,
                        std::vector<AddBannedMemberAction>, std::vector<DeleteBannedMemberAction>,
                        std::vector<PromotePendingPniAciMemberProfileKeyAction>, protobuffer::optional::BYTES,
-                       std::vector<ModifyMemberLabelAction>, ModifyMemberLabelAccessControlAction> Action;
+                       std::vector<ModifyMemberLabelAction>, ModifyMemberLabelAccessControlAction,
+                       TerminateGroupAction> Action;
 
 /*
 message GroupChange {

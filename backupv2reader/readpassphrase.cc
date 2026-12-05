@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "backupv2reader.h"
 
 #include <string>
@@ -65,5 +63,3 @@ std::string BackupV2Reader::readPassphrase(std::string_view data) const
 
   return opp;
 }
-
-#endif

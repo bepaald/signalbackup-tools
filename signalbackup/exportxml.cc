@@ -661,7 +661,7 @@ void SignalBackup::handleMms(SqliteDB::QueryResults const &results, std::ofstrea
 
 }
 
-bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::string self, bool includemms, bool keepattachmentdatainmemory)
+bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::string self, bool onlyinsecure, bool includemms, bool keepattachmentdatainmemory)
 {
   if (d_databaseversion < 24)
   {
@@ -702,6 +702,14 @@ bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::s
   outputfile << "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>" << '\n';
   outputfile << "<?xml-stylesheet type=\"text/xsl\" href=\"sms.xsl\" ?>" << '\n';
 
+  // to export only SMS messages (insecure messages)
+  // WHERE (type & 0x1f) IN (20, 23) AND type <= (0x1f | 0xe0) AND NOT type & (0x800000 | 0x200000)"
+  std::string is_sms;
+  if (onlyinsecure)
+    is_sms = bepaald::concat(" AND ((type & ", bepaald::toString(Types::BASE_TYPE_MASK), ") IN (", bepaald::toString(Types::BASE_INBOX_TYPE),", ", bepaald::toString(Types::BASE_SENT_TYPE),")"
+                             " AND (type <= (", bepaald::toString(Types::BASE_TYPE_MASK)," | ", bepaald::toString(Types::MESSAGE_ATTRIBUTE_MASK),"))"
+                             " AND NOT (type & (", bepaald::toString(Types::SECURE_MESSAGE_BIT)," | ", bepaald::toString(Types::PUSH_MESSAGE_BIT),")))");
+
   SqliteDB::QueryResults sms_results;
   if (d_database.containsTable("sms"))
   {
@@ -712,7 +720,7 @@ bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::s
                       "WHERE "
                       + d_sms_recipient_id + " IN (SELECT _id FROM recipient WHERE " + d_recipient_e164 + " IS NOT NULL OR group_id IS NOT NULL) "
                       "AND "
-                      "(type & ?) == 0 AND ((type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ?)",
+                      "(type & ?) == 0 AND ((type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ?)" + is_sms,
                       {Types::GROUP_UPDATE_BIT, Types::BASE_INBOX_TYPE, Types::BASE_OUTBOX_TYPE, Types::BASE_SENDING_TYPE, Types::BASE_SENT_TYPE, Types::BASE_SENT_FAILED_TYPE,
                        Types::BASE_PENDING_SECURE_SMS_FALLBACK, Types::BASE_PENDING_INSECURE_SMS_FALLBACK,  Types::BASE_DRAFT_TYPE}, &sms_results);
     else
@@ -720,7 +728,7 @@ bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::s
                       "WHERE "
                       + d_sms_recipient_id + " IN (SELECT _id FROM recipient WHERE " + d_recipient_e164 + " IS NOT NULL OR group_id IS NOT NULL) "
                       "AND "
-                      "(type & ?) == 0 AND ((type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ?)",
+                      "(type & ?) == 0 AND ((type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ? OR (type & 0x1F) == ?)" + is_sms,
                       {Types::GROUP_UPDATE_BIT, Types::BASE_INBOX_TYPE, Types::BASE_OUTBOX_TYPE, Types::BASE_SENDING_TYPE, Types::BASE_SENT_TYPE, Types::BASE_SENT_FAILED_TYPE,
                        Types::BASE_PENDING_SECURE_SMS_FALLBACK, Types::BASE_PENDING_INSECURE_SMS_FALLBACK,  Types::BASE_DRAFT_TYPE}, &sms_results);
   }
@@ -745,7 +753,7 @@ bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::s
                       "((" + d_mms_type + " & ?) NOT IN (?)) AND "
                       //"((" + d_mms_type + " & ?) != 0) AND "
                       "(base_type NOT IN (?, ?)) AND "
-                      "(" + d_mms_type + " NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?))",
+                      "(" + d_mms_type + " NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?))" + is_sms,
                       {Types::GROUP_UPDATE_BIT, Types::GROUP_V2_BIT, Types::GROUP_QUIT_BIT, Types::END_SESSION_BIT, Types::EXPIRATION_TIMER_UPDATE_BIT,
                        Types::BASE_INBOX_TYPE, Types::BASE_OUTBOX_TYPE, Types::BASE_SENDING_TYPE, Types::BASE_SENT_TYPE, Types::BASE_SENT_FAILED_TYPE, Types::BASE_PENDING_SECURE_SMS_FALLBACK, Types::BASE_PENDING_INSECURE_SMS_FALLBACK,  Types::BASE_DRAFT_TYPE,
                        Types::KEY_EXCHANGE_MASK, Types::KEY_EXCHANGE_IDENTITY_UPDATE_BIT, Types::KEY_EXCHANGE_IDENTITY_VERIFIED_BIT, Types::KEY_EXCHANGE_IDENTITY_DEFAULT_BIT,
@@ -765,7 +773,7 @@ bool SignalBackup::exportXml(std::string const &filename, bool overwrite, std::s
                       "((" + d_mms_type + " & ?) NOT IN (?)) AND "
                       //"((" + d_mms_type + " & ?) != 0) AND "
                       "(base_type NOT IN (?, ?)) AND "
-                      "(" + d_mms_type + " NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?))",
+                      "(" + d_mms_type + " NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?))" + is_sms,
                       {Types::GROUP_UPDATE_BIT, Types::GROUP_V2_BIT, Types::GROUP_QUIT_BIT, Types::END_SESSION_BIT, Types::EXPIRATION_TIMER_UPDATE_BIT,
                        Types::BASE_INBOX_TYPE, Types::BASE_OUTBOX_TYPE, Types::BASE_SENDING_TYPE, Types::BASE_SENT_TYPE, Types::BASE_SENT_FAILED_TYPE, Types::BASE_PENDING_SECURE_SMS_FALLBACK, Types::BASE_PENDING_INSECURE_SMS_FALLBACK,  Types::BASE_DRAFT_TYPE,
                        Types::KEY_EXCHANGE_MASK, Types::KEY_EXCHANGE_IDENTITY_UPDATE_BIT, Types::KEY_EXCHANGE_IDENTITY_VERIFIED_BIT, Types::KEY_EXCHANGE_IDENTITY_DEFAULT_BIT,

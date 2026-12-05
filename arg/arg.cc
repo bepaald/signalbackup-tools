@@ -28,6 +28,8 @@ Arg::Arg(int argc, char *argv[])
   d_maxpositional(2),
   d_progname(argv[0]),
   d_appendbody(std::string()),
+  d_desktopdirs_1(std::string()),
+  d_desktopdirs_2(std::string()),
   d_rawdesktopdb(std::string()),
   d_desktopkey(std::string()),
   d_dumpmedia(std::string()),
@@ -56,25 +58,23 @@ Arg::Arg(int argc, char *argv[])
   d_split_by(std::string()),
   d_exportdesktoptxt(std::string()),
   d_exporttxt(std::string()),
-  d_desktopdir(std::string()),
-  d_querymode(std::string()),
+  d_dumpdesktopdb(std::string()),
   d_sourcepassphrase(std::string()),
+  d_querymode(std::string()),
   d_exportxml(std::string()),
   d_source(std::string()),
   d_input(std::string()),
   d_opassphrase(std::string()),
   d_output(std::string()),
-  d_desktopdirs_1(std::string()),
-  d_desktopdirs_2(std::string()),
-  d_dumpdesktopdb(std::string()),
+  d_desktopdir(std::string()),
   d_mapxmlcontacts(std::vector<std::pair<std::string,long long int>>()),
   d_selectxmlchats(std::vector<std::string>()),
-  d_setchatcolors(std::vector<std::pair<long long int, std::string>>()),
   d_replaceattachments(std::vector<std::pair<std::string,std::string>>()),
   d_croptodates(std::vector<std::string>()),
-  d_listxmlcontacts(std::vector<std::string>()),
-  d_limittodates(std::vector<std::string>()),
   d_mergerecipients(std::vector<std::string>()),
+  d_limittodates(std::vector<std::string>()),
+  d_listxmlcontacts(std::vector<std::string>()),
+  d_onlytype(std::vector<std::string>()),
   d_croptothreadsbyname(std::vector<std::string>()),
   d_croptothreads(std::vector<long long int>()),
   d_exportplaintextbackuphtml(std::vector<std::string>()),
@@ -86,51 +86,50 @@ Arg::Arg(int argc, char *argv[])
   d_limittothreads(std::vector<long long int>()),
   d_importthreadsbyname(std::vector<std::string>()),
   d_importthreads(std::vector<long long int>()),
-  d_mapcsvfields(std::vector<std::pair<std::string,std::string>>()),
-  d_runsqlquery(std::vector<std::string>()),
   d_editattachmentsize(std::vector<long long int>()),
+  d_runsqlquery(std::vector<std::string>()),
   d_runprettysqlquery(std::vector<std::string>()),
   d_rundtsqlquery(std::vector<std::string>()),
+  d_mapcsvfields(std::vector<std::pair<std::string,std::string>>()),
   d_rundtprettysqlquery(std::vector<std::string>()),
+  d_limitcontacts(std::vector<std::string>()),
   d_mapxmladdresses(std::vector<std::pair<std::string, std::string>>()),
   d_htmlignoremediatypes(std::vector<std::string>()),
   d_mapxmlcontactnames(std::vector<std::pair<std::string, std::string>>()),
+  d_setchatcolors(std::vector<std::pair<long long int, std::string>>()),
   d_onlyinthreads(std::vector<long long int>()),
-  d_onlytype(std::vector<std::string>()),
   d_exportcsv(std::vector<std::pair<std::string,std::string>>()),
   d_mergegroups(std::vector<std::string>()),
-  d_limitcontacts(std::vector<std::string>()),
-  d_setorigin(-1),
   d_findrecipient(-1),
   d_split(1000),
-  d_onlysmallerthan(-1),
   d_desktopdbversion(4),
-  d_hiperfall(-1),
   d_onlylargerthan(-1),
+  d_onlysmallerthan(-1),
+  d_setorigin(-1),
+  d_hiperfall(-1),
   d_removedoubles(0),
-  d_importstickers(false),
-  d_migratedb(false),
-  d_append(false),
-  d_aggressivefilenamesanitizing(false),
-  d_htmlpagemenu(true),
-  d_autofixfkc(false),
+  d_truncate(true),
   d_allowhugeattachments(false),
+  d_append(false),
+  d_linkify(true),
+  d_migratedb(false),
+  d_aggressivefilenamesanitizing(false),
+  d_importstickers(false),
+  d_migrate_to_191(false),
+  d_autofixfkc(false),
+  d_htmlpagemenu(true),
+  d_skipmessagereorder(false),
+  d_xmlautogroupnames(false),
+  d_targetisdummy(false),
+  d_custom_hugogithubs(false),
   d_jsonprependforward(false),
   d_jsonmarkdelivered(true),
   d_jsonmarkread(false),
   d_xmlmarkdelivered(true),
-  d_xmlmarkread(false),
-  d_targetisdummy(false),
-  d_compactfilenames(false),
   d_fulldecode(false),
-  d_xmlautogroupnames(false),
-  d_custom_hugogithubs(false),
-  d_truncate(true),
-  d_skipmessagereorder(false),
-  d_migrate_to_191(false),
-  d_linkify(true),
-  d_showprogress(true),
-  d_migratedesktopdb(false),
+  d_xmlmarkread(false),
+  d_compactfilenames(false),
+  d_listrecipients(false),
   d_importfromdesktop(false),
   d_scramble(false),
   d_showdbinfo(false),
@@ -141,8 +140,8 @@ Arg::Arg(int argc, char *argv[])
   d_verbose(false),
   d_stoponerror(false),
   d_reordermmssmsids(false),
-  d_autolimitdates(false),
-  d_listrecipients(false),
+  d_showprogress(true),
+  d_migratedesktopdb(false),
   d_listthreads(false),
   d_overwrite(false),
   d_onlydb(bool()),
@@ -151,8 +150,9 @@ Arg::Arg(int argc, char *argv[])
   d_excludequotes(false),
   d_showdesktopkey(false),
   d_assumebadframesizeonbadmac(false),
+  d_onlyinsecure(false),
   d_force(false),
-  d_searchpage(false),
+  d_themeswitching(false),
   d_generatemissingstoragekeys(false),
   d_importdesktopcontacts(false),
   d_addincompletedataforhtmlexport(false),
@@ -162,8 +162,8 @@ Arg::Arg(int argc, char *argv[])
   d_chatfolders(false),
   d_includereceipts(false),
   d_stickerpacks(false),
+  d_searchpage(false),
   d_light(false),
-  d_themeswitching(false),
   d_includefullcontactlist(false),
   d_includesettings(false),
   d_includeblockedlist(false),
@@ -173,6 +173,7 @@ Arg::Arg(int argc, char *argv[])
   d_checkdbintegrity(false),
   d_includemms(true),
   d_ignorewal(false),
+  d_autolimitdates(false),
   d_exporthtml_required(false),
   d_input_required(false),
   d_replaceattachments_bool(false),
@@ -204,6 +205,20 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       if (i < argsize - 1)
       {
         d_appendbody = std::move(arguments[++i]);
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--desktopdirs")
+    {
+      if (i < argsize - 2)
+      {
+        d_desktopdirs_1 = std::move(arguments[++i]);
+        d_desktopdirs_2 = std::move(arguments[++i]);
       }
       else
       {
@@ -600,13 +615,24 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--desktopdir")
+    if (option == "--dumpdesktopdb")
     {
       if (i < argsize - 1)
       {
-        d_desktopdir = std::move(arguments[++i]);
-        d_desktopdirs_1 = d_desktopdir;
-        d_desktopdirs_2 = d_desktopdir;
+        d_dumpdesktopdb = std::move(arguments[++i]);
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "-sp" || option == "--sourcepassphrase" || option == "--sourcepassword")
+    {
+      if (i < argsize - 1)
+      {
+        d_sourcepassphrase = std::move(arguments[++i]);
       }
       else
       {
@@ -626,19 +652,6 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
           ok = false;
         }
         d_querymode = std::move(arguments[++i]);
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "-sp" || option == "--sourcepassphrase" || option == "--sourcepassword")
-    {
-      if (i < argsize - 1)
-      {
-        d_sourcepassphrase = std::move(arguments[++i]);
       }
       else
       {
@@ -714,25 +727,13 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--desktopdirs")
-    {
-      if (i < argsize - 2)
-      {
-        d_desktopdirs_1 = std::move(arguments[++i]);
-        d_desktopdirs_2 = std::move(arguments[++i]);
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "--dumpdesktopdb")
+    if (option == "--desktopdir")
     {
       if (i < argsize - 1)
       {
-        d_dumpdesktopdb = std::move(arguments[++i]);
+        d_desktopdir = std::move(arguments[++i]);
+        d_desktopdirs_1 = d_desktopdir;
+        d_desktopdirs_2 = d_desktopdir;
       }
       else
       {
@@ -764,24 +765,6 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       if (i < argsize - 1)
       {
         parseStringList(arguments[++i], &d_selectxmlchats);
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "--setchatcolors")
-    {
-      if (i < argsize - 1)
-      {
-        std::string error;
-        if (!parsePairList(arguments[++i], "=", &d_setchatcolors, &error))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': " << error << " ]" << std::endl;
-          ok = false;
-        }
       }
       else
       {
@@ -827,17 +810,18 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--listxmlcontacts")
+    if (option == "--mergerecipients")
     {
-      while (i < argsize - 1 && !isOption(arguments[i + 1]))
+      if (i < argsize - 1)
       {
-        d_listxmlcontacts.emplace_back(std::move(arguments[++i]));
+        parseStringList(arguments[++i], &d_mergerecipients);
       }
-      if (d_listxmlcontacts.size() < 1)
+      else
       {
-        std::cerr << "[ Error parsing command line option `" << option << "': 1 arguments required, " << d_listxmlcontacts.size() << " provided ]" << std::endl;
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
         ok = false;
       }
+      d_input_required = true;
       continue;
     }
     if (option == "--limittodates")
@@ -859,18 +843,30 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       }
       continue;
     }
-    if (option == "--mergerecipients")
+    if (option == "--listxmlcontacts")
+    {
+      while (i < argsize - 1 && !isOption(arguments[i + 1]))
+      {
+        d_listxmlcontacts.emplace_back(std::move(arguments[++i]));
+      }
+      if (d_listxmlcontacts.size() < 1)
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': 1 arguments required, " << d_listxmlcontacts.size() << " provided ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--onlytype")
     {
       if (i < argsize - 1)
       {
-        parseStringList(arguments[++i], &d_mergerecipients);
+        parseStringList(arguments[++i], &d_onlytype);
       }
       else
       {
         std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
         ok = false;
       }
-      d_input_required = true;
       continue;
     }
     if (option == "--croptothreadsbyname")
@@ -1056,14 +1052,13 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--mapcsvfields")
+    if (option == "--editattachmentsize")
     {
       if (i < argsize - 1)
       {
-        std::string error;
-        if (!parsePairList(arguments[++i], "=", &d_mapcsvfields, &error))
+        if (!parseNumberList(arguments[++i], &d_editattachmentsize, false))
         {
-          std::cerr << "[ Error parsing command line option `" << option << "': " << error << " ]" << std::endl;
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected list of integers. ]" << std::endl;
           ok = false;
         }
       }
@@ -1086,23 +1081,6 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
         ok = false;
       }
       d_input_required = true;
-      continue;
-    }
-    if (option == "--editattachmentsize")
-    {
-      if (i < argsize - 1)
-      {
-        if (!parseNumberList(arguments[++i], &d_editattachmentsize, false))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected list of integers. ]" << std::endl;
-          ok = false;
-        }
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
       continue;
     }
     if (option == "--runprettysqlquery")
@@ -1132,11 +1110,42 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       }
       continue;
     }
+    if (option == "--mapcsvfields")
+    {
+      if (i < argsize - 1)
+      {
+        std::string error;
+        if (!parsePairList(arguments[++i], "=", &d_mapcsvfields, &error))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': " << error << " ]" << std::endl;
+          ok = false;
+        }
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
     if (option == "--rundtprettysqlquery")
     {
       if (i < argsize - 1)
       {
         d_rundtprettysqlquery.emplace_back(std::move(arguments[++i]));
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--limitcontacts")
+    {
+      if (i < argsize - 1)
+      {
+        parseStringList(arguments[++i], &d_limitcontacts);
       }
       else
       {
@@ -1194,13 +1203,14 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       }
       continue;
     }
-    if (option == "--onlyinthreads")
+    if (option == "--setchatcolors")
     {
       if (i < argsize - 1)
       {
-        if (!parseNumberList(arguments[++i], &d_onlyinthreads, true))
+        std::string error;
+        if (!parsePairList(arguments[++i], "=", &d_setchatcolors, &error))
         {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected list of integers. ]" << std::endl;
+          std::cerr << "[ Error parsing command line option `" << option << "': " << error << " ]" << std::endl;
           ok = false;
         }
       }
@@ -1211,11 +1221,15 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       }
       continue;
     }
-    if (option == "--onlytype")
+    if (option == "--onlyinthreads")
     {
       if (i < argsize - 1)
       {
-        parseStringList(arguments[++i], &d_onlytype);
+        if (!parseNumberList(arguments[++i], &d_onlyinthreads, true))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected list of integers. ]" << std::endl;
+          ok = false;
+        }
       }
       else
       {
@@ -1257,11 +1271,80 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--limitcontacts")
+    if (option == "--findrecipient")
     {
       if (i < argsize - 1)
       {
-        parseStringList(arguments[++i], &d_limitcontacts);
+        if (!ston(&d_findrecipient, arguments[++i]))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
+          ok = false;
+        }
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--split")
+    {
+      d_split_bool = true;
+      if (i < argsize - 1 && !isOption(arguments[i + 1]))
+      {
+        if (!ston(&d_split, arguments[++i]))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
+          ok = false;
+        }
+      }
+      d_split_by.clear();
+      continue;
+    }
+    if (option == "--desktopdbversion")
+    {
+      if (i < argsize - 1)
+      {
+        if (!ston(&d_desktopdbversion, arguments[++i]))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
+          ok = false;
+        }
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--onlylargerthan")
+    {
+      if (i < argsize - 1)
+      {
+        if (!ston(&d_onlylargerthan, arguments[++i]))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
+          ok = false;
+        }
+      }
+      else
+      {
+        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
+        ok = false;
+      }
+      continue;
+    }
+    if (option == "--onlysmallerthan")
+    {
+      if (i < argsize - 1)
+      {
+        if (!ston(&d_onlysmallerthan, arguments[++i]))
+        {
+          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
+          ok = false;
+        }
       }
       else
       {
@@ -1298,93 +1381,11 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_exporthtml_required = true;
       continue;
     }
-    if (option == "--findrecipient")
-    {
-      if (i < argsize - 1)
-      {
-        if (!ston(&d_findrecipient, arguments[++i]))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
-          ok = false;
-        }
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "--split")
-    {
-      d_split_bool = true;
-      if (i < argsize - 1 && !isOption(arguments[i + 1]))
-      {
-        if (!ston(&d_split, arguments[++i]))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
-          ok = false;
-        }
-      }
-      d_split_by.clear();
-      continue;
-    }
-    if (option == "--onlysmallerthan")
-    {
-      if (i < argsize - 1)
-      {
-        if (!ston(&d_onlysmallerthan, arguments[++i]))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
-          ok = false;
-        }
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "--desktopdbversion")
-    {
-      if (i < argsize - 1)
-      {
-        if (!ston(&d_desktopdbversion, arguments[++i]))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
-          ok = false;
-        }
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
     if (option == "--hiperfall")
     {
       if (i < argsize - 1)
       {
         if (!ston(&d_hiperfall, arguments[++i]))
-        {
-          std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
-          ok = false;
-        }
-      }
-      else
-      {
-        std::cerr << "[ Error parsing command line option `" << option << "': Missing argument. ]" << std::endl;
-        ok = false;
-      }
-      continue;
-    }
-    if (option == "--onlylargerthan")
-    {
-      if (i < argsize - 1)
-      {
-        if (!ston(&d_onlylargerthan, arguments[++i]))
         {
           std::cerr << "[ Error parsing command line option `" << option << "': Bad argument. Got '" << arguments[i] << "', expected integer. ]" << std::endl;
           ok = false;
@@ -1411,24 +1412,24 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_input_required = true;
       continue;
     }
-    if (option == "--importstickers")
+    if (option == "--truncate")
     {
-      d_importstickers = true;
+      d_truncate = true;
       continue;
     }
-    if (option == "--no-importstickers")
+    if (option == "--no-truncate")
     {
-      d_importstickers = false;
+      d_truncate = false;
       continue;
     }
-    if (option == "--migratedb")
+    if (option == "--allowhugeattachments")
     {
-      d_migratedb = true;
+      d_allowhugeattachments = true;
       continue;
     }
-    if (option == "--no-migratedb")
+    if (option == "--no-allowhugeattachments")
     {
-      d_migratedb = false;
+      d_allowhugeattachments = false;
       continue;
     }
     if (option == "--append")
@@ -1441,6 +1442,26 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_append = false;
       continue;
     }
+    if (option == "--linkify")
+    {
+      d_linkify = true;
+      continue;
+    }
+    if (option == "--no-linkify")
+    {
+      d_linkify = false;
+      continue;
+    }
+    if (option == "--migratedb")
+    {
+      d_migratedb = true;
+      continue;
+    }
+    if (option == "--no-migratedb")
+    {
+      d_migratedb = false;
+      continue;
+    }
     if (option == "--aggressivefilenamesanitizing")
     {
       d_aggressivefilenamesanitizing = true;
@@ -1451,14 +1472,25 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_aggressivefilenamesanitizing = false;
       continue;
     }
-    if (option == "--htmlpagemenu")
+    if (option == "--importstickers")
     {
-      d_htmlpagemenu = true;
+      d_importstickers = true;
       continue;
     }
-    if (option == "--no-htmlpagemenu")
+    if (option == "--no-importstickers")
     {
-      d_htmlpagemenu = false;
+      d_importstickers = false;
+      continue;
+    }
+    if (option == "--migrate_to_191")
+    {
+      d_migrate_to_191 = true;
+      d_input_required = true;
+      continue;
+    }
+    if (option == "--no-migrate_to_191")
+    {
+      d_migrate_to_191 = false;
       continue;
     }
     if (option == "--autofixfkc")
@@ -1472,14 +1504,57 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_autofixfkc = false;
       continue;
     }
-    if (option == "--allowhugeattachments")
+    if (option == "--htmlpagemenu")
     {
-      d_allowhugeattachments = true;
+      d_htmlpagemenu = true;
       continue;
     }
-    if (option == "--no-allowhugeattachments")
+    if (option == "--no-htmlpagemenu")
     {
-      d_allowhugeattachments = false;
+      d_htmlpagemenu = false;
+      continue;
+    }
+    if (option == "--skipmessagereorder")
+    {
+      d_skipmessagereorder = true;
+      continue;
+    }
+    if (option == "--no-skipmessagereorder")
+    {
+      d_skipmessagereorder = false;
+      continue;
+    }
+    if (option == "--xmlautogroupnames")
+    {
+      d_xmlautogroupnames = true;
+      continue;
+    }
+    if (option == "--no-xmlautogroupnames")
+    {
+      d_xmlautogroupnames = false;
+      continue;
+    }
+    if (option == "--targetisdummy")
+    {
+      d_targetisdummy = true;
+      d_passphrase = "000000000000000000000000000001";
+      d_opassphrase = "000000000000000000000000000001";
+      continue;
+    }
+    if (option == "--no-targetisdummy")
+    {
+      d_targetisdummy = false;
+      continue;
+    }
+    if (option == "--custom_hugogithubs" || option == "--migrate214to215")
+    {
+      d_custom_hugogithubs = true;
+      d_input_required = true;
+      continue;
+    }
+    if (option == "--no-custom_hugogithubs")
+    {
+      d_custom_hugogithubs = false;
       continue;
     }
     if (option == "--jsonprependforward")
@@ -1522,6 +1597,17 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_xmlmarkdelivered = false;
       continue;
     }
+    if (option == "--fulldecode")
+    {
+      d_fulldecode = true;
+      d_input_required = true;
+      continue;
+    }
+    if (option == "--no-fulldecode")
+    {
+      d_fulldecode = false;
+      continue;
+    }
     if (option == "--xmlmarkread")
     {
       d_xmlmarkread = true;
@@ -1530,18 +1616,6 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
     if (option == "--no-xmlmarkread")
     {
       d_xmlmarkread = false;
-      continue;
-    }
-    if (option == "--targetisdummy")
-    {
-      d_targetisdummy = true;
-      d_passphrase = "000000000000000000000000000001";
-      d_opassphrase = "000000000000000000000000000001";
-      continue;
-    }
-    if (option == "--no-targetisdummy")
-    {
-      d_targetisdummy = false;
       continue;
     }
     if (option == "--compactfilenames")
@@ -1554,97 +1628,15 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_compactfilenames = false;
       continue;
     }
-    if (option == "--fulldecode")
+    if (option == "--listrecipients")
     {
-      d_fulldecode = true;
+      d_listrecipients = true;
       d_input_required = true;
       continue;
     }
-    if (option == "--no-fulldecode")
+    if (option == "--no-listrecipients")
     {
-      d_fulldecode = false;
-      continue;
-    }
-    if (option == "--xmlautogroupnames")
-    {
-      d_xmlautogroupnames = true;
-      continue;
-    }
-    if (option == "--no-xmlautogroupnames")
-    {
-      d_xmlautogroupnames = false;
-      continue;
-    }
-    if (option == "--custom_hugogithubs" || option == "--migrate214to215")
-    {
-      d_custom_hugogithubs = true;
-      d_input_required = true;
-      continue;
-    }
-    if (option == "--no-custom_hugogithubs")
-    {
-      d_custom_hugogithubs = false;
-      continue;
-    }
-    if (option == "--truncate")
-    {
-      d_truncate = true;
-      continue;
-    }
-    if (option == "--no-truncate")
-    {
-      d_truncate = false;
-      continue;
-    }
-    if (option == "--skipmessagereorder")
-    {
-      d_skipmessagereorder = true;
-      continue;
-    }
-    if (option == "--no-skipmessagereorder")
-    {
-      d_skipmessagereorder = false;
-      continue;
-    }
-    if (option == "--migrate_to_191")
-    {
-      d_migrate_to_191 = true;
-      d_input_required = true;
-      continue;
-    }
-    if (option == "--no-migrate_to_191")
-    {
-      d_migrate_to_191 = false;
-      continue;
-    }
-    if (option == "--linkify")
-    {
-      d_linkify = true;
-      continue;
-    }
-    if (option == "--no-linkify")
-    {
-      d_linkify = false;
-      continue;
-    }
-    if (option == "--showprogress")
-    {
-      d_showprogress = true;
-      continue;
-    }
-    if (option == "--no-showprogress")
-    {
-      d_showprogress = false;
-      continue;
-    }
-    if (option == "--migratedesktopdb")
-    {
-      d_migratedesktopdb = true;
-      continue;
-    }
-    if (option == "--no-migratedesktopdb")
-    {
-      d_migratedesktopdb = false;
+      d_listrecipients = false;
       continue;
     }
     if (option == "--importfromdesktop")
@@ -1753,25 +1745,24 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_reordermmssmsids = false;
       continue;
     }
-    if (option == "--autolimitdates")
+    if (option == "--showprogress")
     {
-      d_autolimitdates = true;
+      d_showprogress = true;
       continue;
     }
-    if (option == "--no-autolimitdates")
+    if (option == "--no-showprogress")
     {
-      d_autolimitdates = false;
+      d_showprogress = false;
       continue;
     }
-    if (option == "--listrecipients")
+    if (option == "--migratedesktopdb")
     {
-      d_listrecipients = true;
-      d_input_required = true;
+      d_migratedesktopdb = true;
       continue;
     }
-    if (option == "--no-listrecipients")
+    if (option == "--no-migratedesktopdb")
     {
-      d_listrecipients = false;
+      d_migratedesktopdb = false;
       continue;
     }
     if (option == "--listthreads")
@@ -1855,6 +1846,16 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_assumebadframesizeonbadmac = false;
       continue;
     }
+    if (option == "--onlyinsecure")
+    {
+      d_onlyinsecure = true;
+      continue;
+    }
+    if (option == "--no-onlyinsecure")
+    {
+      d_onlyinsecure = false;
+      continue;
+    }
     if (option == "--force")
     {
       d_force = true;
@@ -1865,14 +1866,14 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_force = false;
       continue;
     }
-    if (option == "--searchpage")
+    if (option == "--themeswitching")
     {
-      d_searchpage = true;
+      d_themeswitching = true;
       continue;
     }
-    if (option == "--no-searchpage")
+    if (option == "--no-themeswitching")
     {
-      d_searchpage = false;
+      d_themeswitching = false;
       continue;
     }
     if (option == "--generatemissingstoragekeys")
@@ -1965,6 +1966,16 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
       d_stickerpacks = false;
       continue;
     }
+    if (option == "--searchpage")
+    {
+      d_searchpage = true;
+      continue;
+    }
+    if (option == "--no-searchpage")
+    {
+      d_searchpage = false;
+      continue;
+    }
     if (option == "--light")
     {
       d_light = true;
@@ -1973,16 +1984,6 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
     if (option == "--no-light")
     {
       d_light = false;
-      continue;
-    }
-    if (option == "--themeswitching")
-    {
-      d_themeswitching = true;
-      continue;
-    }
-    if (option == "--no-themeswitching")
-    {
-      d_themeswitching = false;
       continue;
     }
     if (option == "--includefullcontactlist")
@@ -2074,6 +2075,16 @@ bool Arg::parseArgs(std::vector<std::string> const &arguments)
     if (option == "--no-ignorewal")
     {
       d_ignorewal = false;
+      continue;
+    }
+    if (option == "--autolimitdates")
+    {
+      d_autolimitdates = true;
+      continue;
+    }
+    if (option == "--no-autolimitdates")
+    {
+      d_autolimitdates = false;
       continue;
     }
     if (option == "--allhtmlpages")

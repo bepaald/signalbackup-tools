@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "backupv2reader.h"
 
 #include "../common_be.h"
@@ -86,7 +84,7 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
            d_snapshotdir.back() == std::filesystem::path::preferred_separator)
       d_snapshotdir.pop_back();
 
-    d_rootdir = std::filesystem::path(d_snapshotdir).parent_path();
+    d_rootdir = std::filesystem::absolute(d_snapshotdir).parent_path();
   }
   else // weve been passed rootdir, find newest snapshot ourselves...
   {
@@ -98,6 +96,11 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
   }
   d_filesdir = d_rootdir + "/files";
 
+  // std::cout << "DIRS:" << std::endl;
+  // std::cout << d_rootdir << std::endl;
+  // std::cout << d_filesdir << std::endl;
+  // std::cout << d_snapshotdir << std::endl;
+
   d_passphrase = readPassphrase(passphrase);
 
   d_ok = (d_passphrase.size() == 64 &&
@@ -107,5 +110,3 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
           getKeys() &&
           readMain();
 }
-
-#endif

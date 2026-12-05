@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "backupv2reader.h"
 
 #include "../common_bytes.h"
@@ -190,5 +188,3 @@ std::pair<unsigned char *, size_t> BackupV2Reader::getFrame()
 
   return {nullptr, 0};
 }
-
-#endif

@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 // Sets up the (Android) tables that the data from a backup V2 is restored into. The
@@ -104,5 +102,3 @@ bool SignalBackup::initEmptyDatabase()
   setColumnNames();
   return true;
 }
-
-#endif

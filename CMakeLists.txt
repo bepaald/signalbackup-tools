@@ -10,6 +10,7 @@ endif()
 project(signalbackup-tools)
 
 find_package(OpenSSL REQUIRED)
+find_package(ZLIB REQUIRED)
 find_package(SQLite3 REQUIRED)
 if(NOT TARGET SQLite3::SQLite3) # CMake < 4.3
   if(CMAKE_VERSION VERSION_LESS "3.18") # before 3.18, ALIAS could not target non-global targets
@@ -34,8 +35,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED on)
 # For CLANG:
 # This is just based on godbolt testing...
 if((CMAKE_COMPILER_IS_GNUCC AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 10)
-    OR
-    (CMAKE_COMPILER_IS_CLANG AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 12))
+  OR
+  (CMAKE_COMPILER_IS_CLANG AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 12))
   add_compile_options(-Wno-attributes)
 endif()
 
@@ -82,16 +83,4 @@ if(WIN32)
   target_compile_options(signalbackup-tools PUBLIC /utf-8 /wd4244 /wd4267 /wd4996)
 endif()
 
-target_link_libraries(signalbackup-tools PRIVATE OpenSSL::Crypto PRIVATE SQLite3::SQLite3 ${SECLIB} ${CFLIB} ${DBUS_LIBS_ABSOLUTE})
-
-# Backup V2 support (the new folder-style backups) requires zlib
-option(BACKUPV2 "Enable support for reading Backup V2 (requires zlib)" ON)
-if(BACKUPV2)
-  find_package(ZLIB)
-  if(ZLIB_FOUND)
-    target_compile_definitions(signalbackup-tools PRIVATE BEPAALD_BV2_ENABLED)
-    target_link_libraries(signalbackup-tools PRIVATE ZLIB::ZLIB)
-  else()
-    message(WARNING "zlib not found, building without Backup V2 support")
-  endif()
-endif()
+target_link_libraries(signalbackup-tools PRIVATE OpenSSL::Crypto ZLIB::ZLIB PRIVATE SQLite3::SQLite3 ${SECLIB} ${CFLIB} ${DBUS_LIBS_ABSOLUTE})

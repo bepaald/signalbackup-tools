@@ -17,8 +17,6 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifdef BEPAALD_BV2_ENABLED
-
 #include "signalbackup.ih"
 
 #include <openssl/evp.h>
@@ -146,5 +144,3 @@ long long int SignalBackup::bv2InsertAttachment(BackupV2::FilePointer const &fp,
 
   return aid;
 }
-
-#endif
