@@ -96,7 +96,8 @@ changes, you must provide one of the output options.
                                          2(,...)", where each name is exactly as it appears in Signal's
                                          conversation overview or from this program's `--listrecipients'
                                          output.
---exportxml <FILE>                       Export the messages from the internal sms table to XML file FILE.)*"
+--exportxml <FILE>                       Export the messages from the internal sms table to XML file FILE.
+   --onlyinsecure                        Optional modifier for `--exportxml'. Only export SMS messages.)*"
 //   --includemms
 //   --includeattachmentdata
 //   --setselfid

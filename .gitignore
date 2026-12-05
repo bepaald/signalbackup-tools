@@ -2,8 +2,8 @@
 !ERRATA.md
 !README.md
 !LICENSE
-!BUILDSCRIPT.sh
-!BUILDSCRIPT.bash
+BUILDSCRIPT.sh
+BUILDSCRIPT.bash
 !CMakeLists.txt
 !signalbackup-tools.rb
 !*.cc
