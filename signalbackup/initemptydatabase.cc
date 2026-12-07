@@ -74,6 +74,16 @@ bool SignalBackup::initEmptyDatabase()
   if (!d_database.exec("CREATE TABLE identities (_id INTEGER PRIMARY KEY AUTOINCREMENT, address INTEGER UNIQUE, identity_key TEXT, first_use INTEGER DEFAULT 0, timestamp INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, nonblocking_approval INTEGER DEFAULT 0)"))
     return false;
 
+  //DISTRIBUTION_LIST
+  if (!d_database.exec("CREATE TABLE distribution_list (_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, distribution_id TEXT UNIQUE NOT NULL, recipient_id INTEGER UNIQUE REFERENCES recipient (_id) ON DELETE CASCADE, allows_replies INTEGER DEFAULT 1, deletion_timestamp INTEGER DEFAULT 0, is_unknown INTEGER DEFAULT 0, privacy_mode INTEGER DEFAULT 0)"))
+    return false;
+  if (!d_database.exec("CREATE TABLE distribution_list_member (_id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER NOT NULL REFERENCES distribution_list (_id) ON DELETE CASCADE, recipient_id INTEGER NOT NULL REFERENCES recipient (_id) ON DELETE CASCADE, privacy_mode INTEGER DEFAULT 0)"))
+    return false;
+
+  // DRAFTS
+  if (!d_database.exec("CREATE TABLE drafts (_id INTEGER PRIMARY KEY, thread_id INTEGER, type TEXT, value TEXT)"))
+    return false;
+
   // set database version
   DeepCopyingUniquePtr<DatabaseVersionFrame> new_dbvframe;
   if (!setFrameFromStrings(&new_dbvframe, std::vector<std::string>{"VERSION:uint32:223"}))

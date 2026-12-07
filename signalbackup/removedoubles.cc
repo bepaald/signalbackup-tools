@@ -82,25 +82,62 @@ void SignalBackup::removeDoubles(long long int milliseconds)
     }
 
     //SqliteDB::QueryResults todelete;
+    // if (!d_database.exec("WITH messages_with_attachmentsize AS "
+    //                      "("
+    //                      "  SELECT " + d_mms_table + "._id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, IFNULL(COUNT(data_size), 0) AS numattachments, IFNULL(SUM(data_size), 0) AS totalfilesize FROM " + d_mms_table +
+    //                      "    LEFT JOIN " + d_part_table + " ON " + d_part_mid + " IS " + d_mms_table + "._id"
+    //                      "    WHERE thread_id = ?"
+    //                      "    GROUP BY " + d_mms_table + "._id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body"
+    //                      "), "
+    //                      "candidates AS "
+    //                      "("
+    //                      "  SELECT M._id, M." + d_mms_recipient_id + ", M.thread_id, M." + d_mms_date_sent + ", M." + d_mms_type + ", M.body, M.numattachments, M.totalfilesize FROM"
+    //                      "  ("
+    //                      "    SELECT _id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, numattachments, totalfilesize FROM messages_with_attachmentsize"
+    //                      "    GROUP BY " + d_mms_recipient_id + ", thread_id, " + d_mms_type + ", COALESCE(body, ''), numattachments, totalfilesize"
+    //                      "    HAVING COUNT(*) > 1"
+    //                      "  ) AS D"
+    //                      "  JOIN messages_with_attachmentsize AS M ON"
+    //                      "    COALESCE(M.body, '') = COALESCE(D.body, '') AND"
+    //                      "    M.numattachments = D.numattachments AND"
+    //                      "    M.totalfilesize = D.totalfilesize AND"
+    //                      "    M." + d_mms_recipient_id + " = D." + d_mms_recipient_id + " AND"
+    //                      "    M." + d_mms_type + " = D." + d_mms_type +
+    //                      "  ORDER BY M._id"
+    //                      "),"
+    //                      "to_delete AS "
+    //                      "("
+    //                      "  SELECT _id FROM candidates C WHERE "
+    //                      "  _id < "
+    //                      "  ("
+    //                      "    SELECT MAX(_id) FROM candidates WHERE "
+    //                      "      COALESCE(body, '') = COALESCE(C.body, '') AND"
+    //                      "      numattachments = C.numattachments AND"
+    //                      "      totalfilesize = C.totalfilesize AND"
+    //                      "      " + d_mms_recipient_id + " = C." + d_mms_recipient_id + " AND"
+    //                      "      " + d_mms_type + " = C." + d_mms_type + " AND"
+    //                      "      ABS(" + d_mms_date_sent + " - C." + d_mms_date_sent + ") <= ?"
+    //                      "  )"
+    //                      ") "
+    //                      " SELECT _id FROM to_delete", {tid, milliseconds}, &todelete))
     if (!d_database.exec("WITH messages_with_attachmentsize AS "
                          "("
-                         "  SELECT " + d_mms_table + "._id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, IFNULL(COUNT(data_size), 0) AS numattachments, IFNULL(SUM(data_size), 0) AS totalfilesize FROM " + d_mms_table +
+                         "  SELECT " + d_mms_table + "._id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, SUM(IFNULL(" + d_part_pending + ", 0)) AS attachmentstates, GROUP_CONCAT(data_size ORDER BY data_size) AS totalfilesize_and_count FROM " + d_mms_table +
                          "    LEFT JOIN " + d_part_table + " ON " + d_part_mid + " IS " + d_mms_table + "._id"
                          "    WHERE thread_id = ?"
                          "    GROUP BY " + d_mms_table + "._id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body"
                          "), "
                          "candidates AS "
                          "("
-                         "  SELECT M._id, M." + d_mms_recipient_id + ", M.thread_id, M." + d_mms_date_sent + ", M." + d_mms_type + ", M.body, M.numattachments, M.totalfilesize FROM"
+                         "  SELECT M._id, M." + d_mms_recipient_id + ", M.thread_id, M." + d_mms_date_sent + ", M." + d_mms_type + ", M.body, M.attachmentstates, M.totalfilesize_and_count FROM"
                          "  ("
-                         "    SELECT _id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, numattachments, totalfilesize FROM messages_with_attachmentsize"
-                         "    GROUP BY " + d_mms_recipient_id + ", thread_id, " + d_mms_type + ", COALESCE(body, ''), numattachments, totalfilesize"
+                         "    SELECT _id, " + d_mms_recipient_id + ", thread_id, " + d_mms_date_sent + ", " + d_mms_type + ", body, attachmentstates, totalfilesize_and_count FROM messages_with_attachmentsize"
+                         "    GROUP BY " + d_mms_recipient_id + ", thread_id, " + d_mms_type + ", COALESCE(body, ''), totalfilesize_and_count"
                          "    HAVING COUNT(*) > 1"
                          "  ) AS D"
                          "  JOIN messages_with_attachmentsize AS M ON"
                          "    COALESCE(M.body, '') = COALESCE(D.body, '') AND"
-                         "    M.numattachments = D.numattachments AND"
-                         "    M.totalfilesize = D.totalfilesize AND"
+                         "    M.totalfilesize_and_count = D.totalfilesize_and_count AND"
                          "    M." + d_mms_recipient_id + " = D." + d_mms_recipient_id + " AND"
                          "    M." + d_mms_type + " = D." + d_mms_type +
                          "  ORDER BY M._id"
@@ -108,15 +145,15 @@ void SignalBackup::removeDoubles(long long int milliseconds)
                          "to_delete AS "
                          "("
                          "  SELECT _id FROM candidates C WHERE "
-                         "  _id < "
+                         "  _id IS NOT "
                          "  ("
-                         "    SELECT max(_id) FROM candidates WHERE "
-                         "      COALESCE(body, '') = COALESCE(C.body, '') AND "
-                         "      numattachments = C.numattachments AND"
-                         "      totalfilesize = C.totalfilesize AND"
-                         "      " + d_mms_recipient_id + " = C." + d_mms_recipient_id + " AND "
+                         "    SELECT MAX(_id) FROM candidates WHERE "
+                         "      COALESCE(body, '') = COALESCE(C.body, '') AND"
+                         "      totalfilesize_and_count = C.totalfilesize_and_count AND"
+                         "      " + d_mms_recipient_id + " = C." + d_mms_recipient_id + " AND"
                          "      " + d_mms_type + " = C." + d_mms_type + " AND"
-                         "      ABS(" + d_mms_date_sent + " - C." + d_mms_date_sent + ") <= ?"
+                         "      ABS(" + d_mms_date_sent + " - C." + d_mms_date_sent + ") <= ? AND"
+                         "      attachmentstates = (SELECT MIN(attachmentstates) FROM candidates)"
                          "  )"
                          ") "
                          //" SELECT _id FROM to_delete", {tid, milliseconds}, &todelete))
@@ -129,6 +166,7 @@ void SignalBackup::removeDoubles(long long int milliseconds)
     removed_total += removed_this_tread;
 
     Logger::message("Deleted ", (removed_this_tread ? Logger::Control::BOLD : Logger::Control::NORMAL), removed_this_tread, Logger::Control::NORMAL, " duplicate entries from thread ", tid, " (", i + 1, "/", threads.rows(), ")");
+
     //todelete.prettyPrint(false);
   }
   Logger::message("Removed ", (removed_total ? Logger::Control::BOLD : Logger::Control::NORMAL), removed_total, Logger::Control::NORMAL, " doubled messages from database");
