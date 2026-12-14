@@ -33,7 +33,11 @@ struct Enum;
 struct Dummy;
 namespace protobuffer
 {
-  typedef Dummy DUMMY;
+  struct DUMMY;
+
+  template <int num>
+  struct SKIP;
+
   namespace optional
   {
     typedef double DOUBLE;
@@ -98,12 +102,13 @@ message Metadata {
 typedef ProtoBufParser<protobuffer::optional::BYTES, protobuffer::optional::BYTES> EncryptedBackupId;
 typedef ProtoBufParser<protobuffer::optional::UINT32, EncryptedBackupId> Metadata;
 
-typedef ProtoBufParser<protobuffer::optional::UINT64,
-                       protobuffer::optional::UINT64,
-                       protobuffer::optional::BYTES,
-                       protobuffer::optional::STRING,
-                       protobuffer::optional::STRING,
-                       protobuffer::optional::BYTES> BackupInfo;
+typedef ProtoBufParser<protobuffer::optional::UINT64, // 1, version
+                       protobuffer::optional::UINT64, // 2, backuptime(ms)
+                       protobuffer::optional::BYTES,  // 3, mediarootbackupkey
+                       protobuffer::optional::STRING, // 4, currentappversion
+                       protobuffer::optional::STRING, // 5, firstappversion
+                       protobuffer::optional::BYTES   // 6, debuginfo
+                       > BackupInfo;
 
 typedef ProtoBufParser<protobuffer::optional::BYTES, // id
                        protobuffer::optional::STRING, // currency

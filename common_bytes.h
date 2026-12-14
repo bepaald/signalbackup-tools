@@ -61,6 +61,16 @@ namespace bepaald
   inline bool hexStringToBytes(std::string const &in, unsigned char *out, uint64_t outsize);
   template <typename T, typename U>
   inline T reinterpret(U const *u);
+
+  inline consteval uint64_t operator""_KiB(unsigned long long  num)
+  {
+    return num * 1024;
+  }
+  inline consteval uint64_t operator""_MiB(unsigned long long num)
+  {
+    return num * 1024_KiB;
+  }
+
 }
 
 template <typename T>

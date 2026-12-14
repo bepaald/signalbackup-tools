@@ -33,7 +33,11 @@ struct Enum;
 struct Dummy;
 namespace protobuffer
 {
-  typedef Dummy DUMMY;
+  struct DUMMY;
+
+  template <int num>
+  struct SKIP;
+
   namespace optional
   {
     typedef double DOUBLE;
@@ -259,7 +263,7 @@ message DecryptedGroupChange {
   repeated DecryptedModifyMemberLabel    modifyMemberLabels          = 26;
            AccessControl.AccessRequired  newMemberLabelAccess        = 27;
            bool                          terminateGroup              = 28;
-  repeated bytes                         deleteMembersDeleteData     = 64; // ACIs in deleteMembers whose removal requested deleteData // I need to think of something to fix this.... (other than 37 DUMMY's
+  repeated bytes                         deleteMembersDeleteData     = 64; // ACIs in deleteMembers whose removal requested deleteData
            bool                          terminateGroupDeleteData    = 65;
 }
 
@@ -283,7 +287,11 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, protobuffer::optional::UINT
                        std::vector<DecryptedBannedMember>, std::vector<DecryptedBannedMember>,
                        std::vector<DecryptedMember>, protobuffer::optional::BYTES,
                        std::vector<DecryptedModifyMemberLabel>, protobuffer::optional::ENUM,
-                       protobuffer::optional::BOOL> DecryptedGroupChange;
+                       protobuffer::optional::BOOL, // 28, terminategroup
+                       protobuffer::SKIP<35>, // 29-63
+                       protobuffer::repeated::BYTES, // 64
+                       protobuffer::optional::BOOL // 65, terminategroupdeletedata
+                       > DecryptedGroupChange;
 
 /*
 message DecryptedGroup {
@@ -300,7 +308,7 @@ message DecryptedGroup {
            EnabledState              isAnnouncementGroup       = 12;
   repeated DecryptedBannedMember     bannedMembers             = 13;
            bool                      terminated                = 14;
-           bool                      isPlaceholderGroup        = 64; // I need to think of something to fix this.... (other than 50 DUMMY's
+           bool                      isPlaceholderGroup        = 64;
            bool                      needsServerSnapshot       = 65;
            bool                      isDeletedDataTombstone    = 66;
 }
@@ -319,7 +327,12 @@ typedef ProtoBufParser<protobuffer::DUMMY, protobuffer::optional::STRING,
                        std::vector<DecryptedRequestingMember>, protobuffer::optional::BYTES,
                        protobuffer::optional::STRING, protobuffer::optional::ENUM,
                        std::vector<DecryptedBannedMember>, protobuffer::optional::BOOL,
-                       protobuffer::optional::BOOL> DecryptedGroup;
+                       protobuffer::optional::BOOL, // 14, terminated
+                       protobuffer::SKIP<49>,       // 15-63
+                       protobuffer::optional::BOOL, // 64, isplaceholder
+                       protobuffer::optional::BOOL, // 65
+                       protobuffer::optional::BOOL  // 66
+                       > DecryptedGroup;
 /* message Member {
      enum Role {
        UNKNOWN       = 0;

@@ -144,7 +144,7 @@ namespace bepaald
   inline constexpr int findIdxOf(T const &container, U const &value);
 
   template <typename Key, typename Value>
-  inline Value map_value_or(std::map<Key, Value> const &m, Key const& key, Value const &def)
+  inline Value map_value_or(std::map<Key, Value> const &m, Key const &key, Value const &def)
   {
     auto it = m.find(key);
     if (it == m.end())
@@ -152,8 +152,8 @@ namespace bepaald
     return it->second;
   }
 
-  template <auto Start, auto End, auto Inc, class F>
-  void constexpr constexpr_for(F&& f)
+  template <auto Start, auto End, auto Inc = 1, class F>
+  void constexpr constexpr_for(F &&f)
   {
     if constexpr (Start < End)
     {

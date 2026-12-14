@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2021-2025  Selwin van Dijk
+  Copyright (C) 2021-2026  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -30,7 +30,11 @@ struct Enum;
 struct Dummy;
 namespace protobuffer
 {
-  typedef Dummy DUMMY;
+  struct DUMMY;
+
+  template <int num>
+  struct SKIP;
+
   namespace optional
   {
     typedef double DOUBLE;

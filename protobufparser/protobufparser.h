@@ -40,6 +40,10 @@ class ProtoBufParser : public ProtoBufParserBase
   static inline auto constexpr getDeepType();
   template <bool viewonly, int idx, int idx2, int... rest>
   static inline auto constexpr getDeepType();
+  template <int idx, int start = 1, int hold = 1, int toskip = 0>
+  static inline constexpr int adjustIndex(); // convert index from protobuffer field number to internal tuple index
+  template <int idx>
+  static inline constexpr int internalToField(); // convert index from internal tuple index to protobuf field
 
  public:
   inline ProtoBufParser() = default;
@@ -54,25 +58,41 @@ class ProtoBufParser : public ProtoBufParserBase
   inline ~ProtoBufParser() = default;
 
   template <int idx>
-  inline auto getField() const -> typename ProtoBufParserReturn::item_return<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type;
+  inline auto getField() const;
   template <int idx>
-  inline auto getFieldView() const -> typename ProtoBufParserReturn::item_return_view<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type;
+  inline auto getFieldView() const;
   template <int idx, int idx2, int... rest>
-  inline auto getField() const;// -> decltype(getDeepType<idx, idx2, rest...>());
+  inline auto getField() const;
   template <int idx, int idx2, int... rest>
-  inline auto getFieldView() const;// -> decltype(getDeepType<idx, idx2, rest...>());
+  inline auto getFieldView() const;
 
+  // gcc 9 does not like the addField functions to be defined away from declaration....
   // add repeated things
   template <unsigned int idx>
-  inline bool addField(typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type::value_type const &value);
+  inline bool addField(typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type::value_type const &value)
+  {
+    return addFieldInternal<idx>(value);
+  }
   template <unsigned int idx>
-  inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, protobuffer::repeated::BYTES>::value, bool>::type addField(std::pair<unsigned char *, uint64_t> const &value); // specialization for repeated BYTES
-
+  inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<ProtoBufParser<Spec...>::template adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, protobuffer::repeated::BYTES>::value, bool>::type addField(std::pair<unsigned char *, uint64_t> const &value) // specialization for repeated BYTES
+  {
+    return addFieldInternal<idx>(value);
+  }
   // add optional things
   template <unsigned int idx>
-  inline bool addField(typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type const &value);
+  inline bool addField(typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type const &value)
+  {
+    if (fieldExists(idx))
+      return false;
+    return addFieldInternal<idx>(value);
+  }
   template <unsigned int idx>
-  inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, protobuffer::optional::BYTES>::value, bool>::type addField(std::pair<unsigned char *, uint64_t> const &value); // specialization for optional BYTES
+  inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<ProtoBufParser<Spec...>::template adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, protobuffer::optional::BYTES>::value, bool>::type addField(std::pair<unsigned char *, uint64_t> const &value) // specialization for optional BYTES
+  {
+    if (fieldExists(idx))
+      return false;
+    return addFieldInternal<idx>(value);
+  }
 
   inline void print(int indent = 0) const;
 
@@ -86,20 +106,8 @@ class ProtoBufParser : public ProtoBufParserBase
   static inline constexpr unsigned int getType();
 
   // printing this horrorshow...
-  template<std::size_t N, typename Indices = std::make_index_sequence<N>>
-  inline void printHelper1(int indent) const;
-  template<std::size_t... I>
-  inline void printHelper2(std::index_sequence<I...>, int indent) const;
   template<std::size_t Idx>
-  struct printHelperWrapper
-  {
-    void printHelper3(ProtoBufParser const *ptr, int indent) const
-    {
-      ptr->printHelper4<Idx>(indent);
-    }
-  };
-  template<std::size_t Idx>
-  inline void printHelper4(int indent) const;
+  inline void printHelper(int indent) const;
   template<std::size_t idx>
   inline void printSingle(int indent, std::string const &typestring) const;
   template<std::size_t idx, typename T>
@@ -125,31 +133,62 @@ inline ProtoBufParser<Spec...>::ProtoBufParser(unsigned char const *data, uint64
 {}
 
 template <typename... Spec>
-template <int idx>
-inline auto ProtoBufParser<Spec...>::getField() const -> typename ProtoBufParserReturn::item_return<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type
+template <int idx, int start, int hold, int toskip>
+inline constexpr int ProtoBufParser<Spec...>::adjustIndex() // static
 {
-  if constexpr (!is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{})
-    return getFieldAs<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, false>(idx);
+  if constexpr (start > idx)
+    return hold;
+  else if constexpr (protobuffer::is_skip<typename std::remove_reference<decltype(std::get<start - 1>(std::tuple<Spec...>()))>::type>{})
+    return adjustIndex<idx, start + 1, start, (std::remove_reference<decltype(std::get<start - 1>(std::tuple<Spec...>()))>::type::value - 1)>();
   else
-    return getFieldsAs<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, false>(idx);
+  {
+    if constexpr (idx > hold + toskip)
+      return adjustIndex<idx - toskip, start + 1, idx - toskip, 0>();
+    else
+      return adjustIndex<idx - toskip, start + 1, hold, toskip>();
+  }
 }
 
 template <typename... Spec>
 template <int idx>
-inline auto ProtoBufParser<Spec...>::getFieldView() const -> typename ProtoBufParserReturn::item_return_view<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type
+inline constexpr int ProtoBufParser<Spec...>::internalToField() // static
 {
-  if constexpr (!is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{})
-    return getFieldAs<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, true>(idx);
+  unsigned int adjidx = idx;
+  bepaald::constexpr_for<0, idx>([&](auto i [[maybe_unused]])
+  {
+    if constexpr (protobuffer::is_skip<typename std::remove_reference<decltype(std::get<i>(std::tuple<Spec...>()))>::type>{})
+    {
+      adjidx += std::remove_reference<decltype(std::get<i>(std::tuple<Spec...>()))>::type::value - 1;
+    }
+  });
+  return adjidx;
+}
+
+template <typename... Spec>
+template <int idx>
+inline auto ProtoBufParser<Spec...>::getField() const
+{
+  if constexpr (!is_vector<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{})
+    return getFieldAs<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, false>(idx);
   else
-    return getFieldsAs<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, true>(idx);
-  //return getFieldsViewAs<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>(idx);
+    return getFieldsAs<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, false>(idx);
+}
+
+template <typename... Spec>
+template <int idx>
+inline auto ProtoBufParser<Spec...>::getFieldView() const
+{
+  if constexpr (!is_vector<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{})
+    return getFieldAs<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, true>(idx);
+  else
+    return getFieldsAs<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, true>(idx);
 }
 
 template <typename... Spec>
 template <int idx, int idx2, int... rest>
-inline auto ProtoBufParser<Spec...>::getField() const// -> decltype(getDeepType<idx, idx2, rest...>())
+inline auto ProtoBufParser<Spec...>::getField() const
 {
-  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
+  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
 
   auto firstfield = getFieldView<idx>();
   if (firstfield.has_value())
@@ -160,9 +199,9 @@ inline auto ProtoBufParser<Spec...>::getField() const// -> decltype(getDeepType<
 
 template <typename... Spec>
 template <int idx, int idx2, int... rest>
-inline auto ProtoBufParser<Spec...>::getFieldView() const// -> decltype(getDeepType<idx, idx2, rest...>())
+inline auto ProtoBufParser<Spec...>::getFieldView() const
 {
-  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
+  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
 
   auto firstfield = getFieldView<idx>();
   if (firstfield.has_value())
@@ -176,22 +215,19 @@ template <bool viewonly, int idx>
 inline auto constexpr ProtoBufParser<Spec...>::getDeepType()
 {
   if constexpr (viewonly)
-    return typename ProtoBufParserReturn::item_return_view<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type{};
+    return typename ProtoBufParserReturn::item_return_view<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{}>::type{};
   else
-    return typename ProtoBufParserReturn::item_return<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}>::type{};
-  // if constexpr (is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{})
-  //   return typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type{};
-  // return std::optional<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{};
+    return typename ProtoBufParserReturn::item_return<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type, is_vector<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{}>::type{};
 }
 
 template <typename... Spec>
 template <bool viewonly, int idx, int idx2, int... rest>
 inline auto constexpr ProtoBufParser<Spec...>::getDeepType() //static
 {
-  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
+  static_assert(is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>{}, "Trying to recurse into flat type");
 
   // Wowsers!
-  return decltype(std::declval<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>().template getDeepType<viewonly, idx2, rest...>()){};
+  return decltype(std::declval<typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type>().template getDeepType<viewonly, idx2, rest...>()){};
 }
 
 template <typename... Spec>
@@ -271,7 +307,6 @@ inline constexpr unsigned int ProtoBufParser<Spec...>::getType() //static
   else if constexpr (is_vector<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type>{})
     if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type::value_type>{})
       return WIRETYPE::LENGTH_DELIMITED;
-
 }
 
 template <typename... Spec>
@@ -279,7 +314,7 @@ template <unsigned int idx, typename T>
 inline bool ProtoBufParser<Spec...>::addFieldInternal(T const &value)
 {
   unsigned int field = idx;
-  unsigned int constexpr type = getType<idx>();
+  unsigned int constexpr type = getType<adjustIndex<idx>()>();
   unsigned int fielddatasize = 0;
 
   if constexpr (type == WIRETYPE::LENGTH_DELIMITED)
@@ -356,8 +391,6 @@ inline bool ProtoBufParser<Spec...>::addFieldInternal(T const &value)
   else if constexpr (type == WIRETYPE::FIXED32 || type == WIRETYPE::FIXED64)
     std::memcpy(mem + mempos, reinterpret_cast<unsigned char const *>(&value), sizeof(value));
 
-  //std::cout << "Adding: " << bepaald::bytesToHexString(mem, size) << std::endl;
-
   // build the new protobuf data, by copying old plus new
   unsigned char *newdata = new unsigned char[d_size + size];
   if (d_data) // when creating a new ProtoBuf from nothing, d_data starts empty, which is UB for memcpy
@@ -370,57 +403,7 @@ inline bool ProtoBufParser<Spec...>::addFieldInternal(T const &value)
   d_data = newdata;
   d_size = d_size + size;
 
-  //std::cout << "OUTPUT: " << bepaald::bytesToHexString(d_data, d_size) << std::endl;
-
   return true;
-}
-
-// add repeated things
-template <typename... Spec>
-template <unsigned int idx>
-inline bool ProtoBufParser<Spec...>::addField(typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type::value_type const &value)
-{
-  //std::cout << "Repeated -> go!" << std::endl;
-  return addFieldInternal<idx>(value);
-}
-
-// specialization for repeated BYTES
-template <typename... Spec>
-template <unsigned int idx>
-inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, protobuffer::repeated::BYTES>::value, bool>::type ProtoBufParser<Spec...>::addField(std::pair<unsigned char *, uint64_t> const &value)
-{
-  //std::cout << "Repeated -> go!" << std::endl;
-  return addFieldInternal<idx>(value);
-}
-
-// add optional things
-template <typename... Spec>
-template <unsigned int idx>
-inline bool ProtoBufParser<Spec...>::addField(typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type const &value)
-{
-  //std::cout << "Optional -> go!" << std::endl;
-
-  if (fieldExists(idx))
-  {
-    //std::cout << "FIELD NOT REPEATED AND ALREADY SET! NOT ADDING!" << std::endl;
-    return false;
-  }
-  return addFieldInternal<idx>(value);
-}
-
-// specialization for optional BYTES
-template <typename... Spec>
-template <unsigned int idx>
-inline typename std::enable_if<std::is_same<typename std::remove_reference<decltype(std::get<idx - 1>(std::tuple<Spec...>()))>::type, protobuffer::optional::BYTES>::value, bool>::type ProtoBufParser<Spec...>::addField(std::pair<unsigned char *, uint64_t> const &value)
-{
-  //std::cout << "Optional -> go!" << std::endl;
-
-  if (fieldExists(idx))
-  {
-    //std::cout << "FIELD NOT REPEATED AND ALREADY SET! NOT ADDING!" << std::endl;
-    return false;
-  }
-  return addFieldInternal<idx>(value);
 }
 
 template <typename... Spec>
@@ -443,7 +426,16 @@ inline void ProtoBufParser<Spec...>::checkBufferFields(std::string_view pb_messa
     //std::cout << "Found field " << field << std::endl;
     presentfields.push_back(field);
 
-    if (static_cast<uint64_t>(field) > sizeof...(Spec)) [[unlikely]]
+    int totalskip = 0; // excluding the field the SKIP is taking up...
+    bepaald::constexpr_for<0, sizeof...(Spec)>([&totalskip](auto i [[maybe_unused]])
+    {
+      if constexpr (protobuffer::is_skip<typename std::remove_reference<decltype(std::get<i>(std::tuple<Spec...>()))>::type>{})
+        totalskip += std::remove_reference<decltype(std::get<i>(std::tuple<Spec...>()))>::type::value - 1;
+    });
+    //std::cout << "Totalskip:   " << totalskip << std::endl;
+    //std::cout << "Sizeof spec: " << sizeof...(Spec) << std::endl;
+
+    if (static_cast<uint64_t>(field) > sizeof...(Spec) + totalskip) [[unlikely]]
     {
       Logger::warning("Unknown field in ", (pb_messagename.empty() ? "protobuffer" : pb_messagename), " at: ", fields, (fields.size() ? "," : ""), field);
     }
@@ -486,35 +478,54 @@ inline void ProtoBufParser<Spec...>::checkBufferFields(std::string_view pb_messa
   // if vector of ProtobufParser -> recurse all...
   // if ProtobufParser -> recurse
   // if dummy -> check present
-  bepaald::constexpr_for<0, sizeof...(Spec), 1>([&](auto idx)
+  // if skip -> check present
+
+  // std::cout << "present fields: " << std::endl;
+  // for (unsigned int i = 0; i < presentfields.size(); ++i)
+  //   std::cout << presentfields[i] << (i < presentfields.size() - 1 ? "," : "");
+  // std::cout << std::endl;
+
+  bepaald::constexpr_for<0, sizeof...(Spec)>([&](auto internal_idx)
   {
-    if constexpr (is_vector<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type>{})
+    int constexpr external_idx = internalToField<internal_idx>() + 1; // plus one because this for-loop starts at 0...
+
+    //std::cout << "Checking " << internal_idx << " (" << external_idx << ")" << std::endl;
+
+    if constexpr (is_vector<typename std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type>{})
     {
-      if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type::value_type>{})
+      if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type::value_type>{})
       {
-        auto rec = getFieldView<idx + 1>();
-        fields.push_back(idx + 1);
+        auto rec = getFieldView<external_idx>();
+        fields.push_back(external_idx);
         for (unsigned int i = 0; i < rec.size(); ++i)
           rec[i].checkBufferFields(pb_messagename, fields);
         fields.pop_back();
       }
     }
-    else if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type>{})
+    else if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type>{})
     {
-      //std::cout << "YES PROTOBUFFER" << std::endl;
-      auto rec = getFieldView<idx + 1>();
+      auto rec = getFieldView<external_idx>();
       if (rec.has_value())
       {
-        //std::cout << "With value!" << std::endl;
-        fields.push_back(idx + 1);
+        fields.push_back(external_idx);
         rec->checkBufferFields(pb_messagename, fields);
         fields.pop_back();
       }
     }
-    else if constexpr (std::is_same<protobuffer::DUMMY, typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type>::value)
+    else if constexpr (std::is_same<protobuffer::DUMMY, typename std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type>::value)
     {
-      if (std::find(presentfields.begin(), presentfields.end(), idx + 1) != presentfields.end()) [[unlikely]]
-        Logger::warning("Unknown DUMMY with value in ", (pb_messagename.empty() ? "protobuffer" : pb_messagename), " at: ", fields, (fields.size() ? "," : ""), idx + 1);
+      if (std::find(presentfields.begin(), presentfields.end(), external_idx) != presentfields.end()) [[unlikely]]
+        Logger::warning("Unknown DUMMY with value in ", (pb_messagename.empty() ? "protobuffer" : pb_messagename), " at: ", fields, (fields.size() ? "," : ""), external_idx);
+    }
+    else if constexpr (protobuffer::is_skip<typename std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type>::value)
+    {
+      //std::cout << "IS SKIP : " << (external_idx) << "-" << (external_idx + std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type::value - 1) << std::endl;
+      if (std::vector<int>::const_iterator pf;
+          (pf = std::find_if(presentfields.begin(), presentfields.end(), [&](auto f)
+          {
+            return f >= external_idx && f <= (external_idx + std::remove_reference<decltype(std::get<internal_idx>(std::tuple<Spec...>()))>::type::value - 1);
+          })) != presentfields.end()) [[unlikely]]
+        Logger::warning("Unknown SKIP with value in ", (pb_messagename.empty() ? "protobuffer" : pb_messagename), " at: ", fields, (fields.size() ? "," : ""), *pf);
     }
   });
 }
@@ -530,169 +541,160 @@ template <typename... Spec>
 template<std::size_t idx>
 inline void ProtoBufParser<Spec...>::printSingle(int indent, std::string const &typestring) const
 {
-  auto tmp = getFieldView<idx + 1>();
+  auto tmp = getFieldView<idx>();
   if (tmp.has_value())
-    Logger::message(std::string(indent, ' '), "Field ", idx + 1, " ", typestring, ": ", tmp.value());
+    Logger::message(std::string(indent, ' '), "Field ", idx, " ", typestring, ": ", tmp.value());
 }
 
 template <typename... Spec>
 template <std::size_t idx, typename T>
 inline void ProtoBufParser<Spec...>::printRepeated(int indent, std::string const &typestring) const
 {
-  std::vector<T> tmp = getFieldView<idx + 1>();
+  std::vector<T> tmp = getFieldView<idx>();
   for (unsigned int i = 0; i < tmp.size(); ++i)
-    Logger::message(std::string(indent, ' '), "Field ", idx + 1, " ", typestring, " (", i + 1 , "/", tmp.size(), "): ", tmp[i]);
+    Logger::message(std::string(indent, ' '), "Field ", idx, " ", typestring, " (", i + 1 , "/", tmp.size(), "): ", tmp[i]);
   return;
 }
 
 template <typename... Spec>
 template <std::size_t idx>
-inline void ProtoBufParser<Spec...>::printHelper4(int indent) const
+inline void ProtoBufParser<Spec...>::printHelper(int indent) const
 {
-  // std::cout << "Dealing with field " << idx + 1 << std::endl;
-  if (!fieldExists(idx + 1))
-  {
-    // std::cout << "Not present" << std::endl;
-    return;
-  }
+  int constexpr external_idx = internalToField<idx>() + 1;
+  //std::cout << "Converted internal idx [" << idx << "] -> [" << external_idx << "]" << std::endl;
 
-  //std::cout << std::string(indent, ' ') << "Dealing with field " << idx + 1 << std::endl;
+  if (!fieldExists(external_idx))
+    return;
 
   // SINGLE
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::STRING>::value)
-    return printSingle<idx>(indent, "(optional::string)");
-  // {
-  //   auto tmp = getFieldView<idx + 1>();
-  //   if (tmp.has_value())
-  //     std::cout << std::string(indent, ' ') << "Field " << idx + 1 << " (optional::STRING): " << tmp.value() << std::endl;
-  //   return;
-  // }
+    return printSingle<external_idx>(indent, "(optional::string)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::INT32>::value)
-    return printSingle<idx>(indent, "(optional::int32)");
+    return printSingle<external_idx>(indent, "(optional::int32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::INT64>::value)
-    return printSingle<idx>(indent, "(optional::int64)");
+    return printSingle<external_idx>(indent, "(optional::int64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::UINT32>::value)
-    return printSingle<idx>(indent, "(optional::uint32)");
+    return printSingle<external_idx>(indent, "(optional::uint32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::UINT64>::value)
-    return printSingle<idx>(indent, "(optional::uint64)");
+    return printSingle<external_idx>(indent, "(optional::uint64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::SINT32>::value)
-    return printSingle<idx>(indent, "(optional::sint32)");
+    return printSingle<external_idx>(indent, "(optional::sint32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::SINT64>::value)
-    return printSingle<idx>(indent, "(optional::sint64)");
+    return printSingle<external_idx>(indent, "(optional::sint64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::FLOAT>::value)
-    return printSingle<idx>(indent, "(optional::float)");
+    return printSingle<external_idx>(indent, "(optional::float)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::FIXED32>::value)
-    return printSingle<idx>(indent, "(optional::fixed32)");
+    return printSingle<external_idx>(indent, "(optional::fixed32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::SFIXED32>::value)
-    return printSingle<idx>(indent, "(optional::sfixed32)");
+    return printSingle<external_idx>(indent, "(optional::sfixed32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::DOUBLE>::value)
-    return printSingle<idx>(indent, "(optional::double)");
+    return printSingle<external_idx>(indent, "(optional::double)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::FIXED64>::value)
-    return printSingle<idx>(indent, "(optional::fixed64)");
+    return printSingle<external_idx>(indent, "(optional::fixed64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::SFIXED64>::value)
-    return printSingle<idx>(indent, "(optional::sfixed64)");
+    return printSingle<external_idx>(indent, "(optional::sfixed64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::ENUM>::value)
-    return printSingle<idx>(indent, "(optional::enum)");
+    return printSingle<external_idx>(indent, "(optional::enum)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::BOOL>::value)
   {
-    auto tmp = getFieldView<idx + 1>();
+    auto tmp = getFieldView<external_idx>();
     if (tmp.has_value())
-      Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (optional::bool): ", std::boolalpha, tmp.value());
+      Logger::message(std::string(indent, ' '), "Field ", external_idx, " (optional::bool): ", std::boolalpha, tmp.value());
     return;
   }
 
   // bytes
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::optional::BYTES>::value)
   {
-    std::optional<std::pair<unsigned char *, size_t>> tmp = getFieldView<idx + 1>();
+    std::optional<std::pair<unsigned char *, size_t>> tmp = getFieldView<external_idx>();
     if (tmp.has_value())
-      Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (optional::bytes[", tmp.value().second, "]): ", bepaald::bytesToHexString(tmp.value().first, tmp.value().second));
+      Logger::message(std::string(indent, ' '), "Field ", external_idx, " (optional::bytes[", tmp.value().second, "]): ", bepaald::bytesToHexString(tmp.value().first, tmp.value().second));
     return;
   }
 
   // single protobuffer
   if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type>{})
   {
-    if (getFieldView<idx + 1>().has_value())
+    if (getFieldView<external_idx>().has_value())
     {
-      Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (optional::protobuf):");
-      return getFieldView<idx + 1>().value().print(indent + 2);
+      Logger::message(std::string(indent, ' '), "Field ", external_idx, " (optional::protobuf):");
+      return getFieldView<external_idx>().value().print(indent + 2);
     }
   }
 
   // REPEATED
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::STRING>::value)
-    return printRepeated<idx, std::string_view>(indent, "(repeated::string)");
+    return printRepeated<external_idx, std::string_view>(indent, "(repeated::string)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::INT32>::value)
-    return printRepeated<idx, int32_t>(indent, "(repeated::int32)");
+    return printRepeated<external_idx, int32_t>(indent, "(repeated::int32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::INT64>::value)
-    return printRepeated<idx, int64_t>(indent, "(repeated::int64)");
+    return printRepeated<external_idx, int64_t>(indent, "(repeated::int64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::UINT32>::value)
-    return printRepeated<idx, uint32_t>(indent, "(repeated::uint32)");
+    return printRepeated<external_idx, uint32_t>(indent, "(repeated::uint32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::UINT64>::value)
-    return printRepeated<idx, uint64_t>(indent, "(repeated::uint64)");
+    return printRepeated<external_idx, uint64_t>(indent, "(repeated::uint64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::SINT32>::value)
-    return printRepeated<idx, int32_t>(indent, "(repeated::sint32)");
+    return printRepeated<external_idx, int32_t>(indent, "(repeated::sint32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::SINT64>::value)
-    return printRepeated<idx, int64_t>(indent, "(repeated::sint64)");
+    return printRepeated<external_idx, int64_t>(indent, "(repeated::sint64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::FLOAT>::value)
-    return printRepeated<idx, float>(indent, "(repeated::float)");
+    return printRepeated<external_idx, float>(indent, "(repeated::float)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::FIXED32>::value)
-    return printRepeated<idx, uint32_t>(indent, "(repeated::fixed32)");
+    return printRepeated<external_idx, uint32_t>(indent, "(repeated::fixed32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::SFIXED32>::value)
-    return printRepeated<idx, int32_t>(indent, "(repeated::sfixed32)");
+    return printRepeated<external_idx, int32_t>(indent, "(repeated::sfixed32)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::DOUBLE>::value)
-    return printRepeated<idx, double>(indent, "(repeated::double)");
+    return printRepeated<external_idx, double>(indent, "(repeated::double)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::FIXED64>::value)
-    return printRepeated<idx, uint64_t>(indent, "(repeated::fixed64)");
+    return printRepeated<external_idx, uint64_t>(indent, "(repeated::fixed64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::SFIXED64>::value)
-    return printRepeated<idx, int64_t>(indent, "(repeated::sfixed64)");
+    return printRepeated<external_idx, int64_t>(indent, "(repeated::sfixed64)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::ENUM>::value)
-    return printRepeated<idx, Enum>(indent, "(repeated::enum)");
+    return printRepeated<external_idx, Enum>(indent, "(repeated::enum)");
 
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::BOOL>::value)
   {
-    std::vector<bool> tmp = getFieldView<idx + 1>();
+    std::vector<bool> tmp = getFieldView<external_idx>();
     for (unsigned int i = 0; i < tmp.size(); ++i)
-      Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (repeated::bool) (", i + 1 , "/", tmp.size(), "): ", std::boolalpha, tmp[i]);
+      Logger::message(std::string(indent, ' '), "Field ", external_idx, " (repeated::bool) (", i + 1 , "/", tmp.size(), "): ", std::boolalpha, tmp[i]);
     return;
   }
 
   // bytes
   if constexpr (std::is_same<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type, protobuffer::repeated::BYTES>::value)
   {
-    std::vector<std::pair<unsigned char *, uint64_t>> tmp = getFieldView<idx + 1>();
+    std::vector<std::pair<unsigned char *, uint64_t>> tmp = getFieldView<external_idx>();
     for (unsigned int i = 0; i < tmp.size(); ++i)
-      Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (repeated::bytes[", tmp[i].second, "]) (", i + 1 , "/", tmp.size(), "): ",
+      Logger::message(std::string(indent, ' '), "Field ", external_idx, " (repeated::bytes[", tmp[i].second, "]) (", i + 1 , "/", tmp.size(), "): ",
                       bepaald::bytesToHexString(tmp[i].first, tmp[i].second));
     return;
   }
@@ -701,48 +703,25 @@ inline void ProtoBufParser<Spec...>::printHelper4(int indent) const
   if constexpr (is_vector<typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type>{})
     if constexpr (is_specialization_of<ProtoBufParser, typename std::remove_reference<decltype(std::get<idx>(std::tuple<Spec...>()))>::type::value_type>{})
     {
-      auto tmp = getFieldView<idx + 1>();
+      auto tmp = getFieldView<external_idx>();
       for (unsigned int i = 0; i < tmp.size(); ++i)
       {
-        Logger::message(std::string(indent, ' '), "Field ", idx + 1, " (repeated::protobuf) (", i + 1 , "/", tmp.size(), "):");
+        Logger::message(std::string(indent, ' '), "Field ", external_idx, " (repeated::protobuf) (", i + 1 , "/", tmp.size(), "):");
         tmp.at(i).print(indent + 2);
       }
       return;
     }
 
-  Logger::message(std::string(indent, ' '), "Field ", idx + 1, ": (unhandled protobuf type)");
-}
-
-template <typename... Spec>
-template<std::size_t... Idx>
-inline void ProtoBufParser<Spec...>::printHelper2(std::index_sequence<Idx...>, int indent [[maybe_unused]]) const
-{
-  (printHelperWrapper<Idx>().printHelper3(this, indent), ...);
-}
-
-template <typename... Spec>
-template<std::size_t N, typename Indices>
-inline void ProtoBufParser<Spec...>::printHelper1(int indent) const
-{
-  printHelper2(Indices(), indent);
+  Logger::message(std::string(indent, ' '), "Field ", external_idx, ": (unhandled protobuf type)");
 }
 
 template <typename... Spec>
 inline void ProtoBufParser<Spec...>::print(int indent) const
 {
-  printHelper1<sizeof...(Spec)>(indent);
+  bepaald::constexpr_for<0, sizeof...(Spec)>([&](auto i [[maybe_unused]])
+  {
+    printHelper<i>(indent);
+  });
 }
-
-
-// template <typename... Spec>
-// template <int idx, typename... rest>
-// inline auto ProtoBufParser<Spec...>::getField2() const
-// {
-//   auto firstfield = getField<idx>();
-//   if (firstfield.has_value())
-//     return firstfield.value().getField<rest...>();
-
-
-// }
 
 #endif

@@ -103,12 +103,23 @@ struct Enum
   Enum(int32_t v) : value(v) {}
 };
 
-struct Dummy
-{};
-
 namespace protobuffer
 {
-  typedef Dummy DUMMY;
+  struct DUMMY // deprecated?
+  {};
+
+  template <int num = 1>
+  struct SKIP
+  {
+    static constexpr int value = num;
+  };
+
+  template<typename T>
+  struct is_skip : public std::false_type {};
+
+  template<int N>
+  struct is_skip<SKIP<N>> : public std::true_type {};
+
   namespace optional
   {
     typedef double DOUBLE;
@@ -171,8 +182,6 @@ namespace ProtoBufParserReturn
   struct item_return<SFixed32, false>{ typedef std::optional<int32_t> type; };
   template <>
   struct item_return<SFixed64, false>{ typedef std::optional<int64_t> type; };
-  // template <>
-  // struct item_return<char *, false>{ typedef std::optional<std::pair<std::unique_ptr<char []>, uint64_t>> type; };
   template <>
   struct item_return<unsigned char *, false>{ typedef std::optional<std::pair<std::unique_ptr<unsigned char []>, uint64_t>> type; };
 
@@ -191,8 +200,6 @@ namespace ProtoBufParserReturn
   struct item_return<std::vector<SFixed32>, true>{ typedef std::vector<int32_t> type; };
   template <>
   struct item_return<std::vector<SFixed64>, true>{ typedef std::vector<int64_t> type; };
-  // template <>
-  // struct item_return<std::vector<char *>, true>{ typedef std::vector<std::pair<std::unique_ptr<char []>, uint64_t>> type; };
   template <>
   struct item_return<std::vector<unsigned char *>, true>{ typedef std::vector<std::pair<std::unique_ptr<unsigned char []>, uint64_t>> type; };
 
@@ -205,8 +212,6 @@ namespace ProtoBufParserReturn
   struct item_return_view<T, false> { typedef typename item_return<T, false>::type type; };
   template <>
   struct item_return_view<std::string, false>{ typedef std::optional<std::string_view> type; };
-  // template <>
-  // struct item_return_view<char *, false>{ typedef std::optional<std::pair<char *, uint64_t>> type; };
   template <>
   struct item_return_view<unsigned char *, false>{ typedef std::optional<std::pair<unsigned char *, uint64_t>> type; };
 
@@ -215,8 +220,6 @@ namespace ProtoBufParserReturn
   struct item_return_view<T, true> { typedef typename item_return<T, true>::type type;  };
   template <>
   struct item_return_view<std::vector<std::string>, true>{ typedef std::vector<std::string_view> type; };
-  // template <>
-  // struct item_return_view<std::vector<char *>, true>{ typedef std::vector<std::pair<char *, uint64_t>> type; };
   template <>
   struct item_return_view<std::vector<unsigned char *>, true>{ typedef std::vector<std::pair<unsigned char *, uint64_t>> type; };
 }
@@ -244,7 +247,7 @@ class ProtoBufParserBase
   unsigned char *d_data;
   uint64_t d_size;
   MEMTYPE d_viewonly;
- public:
+ protected:
   inline ProtoBufParserBase();
   inline explicit ProtoBufParserBase(std::string const &base64);
   inline ProtoBufParserBase(unsigned char const *data, uint64_t size);
@@ -258,6 +261,7 @@ class ProtoBufParserBase
   inline bool operator==(ProtoBufParserBase const &other) const;
   inline bool operator!=(ProtoBufParserBase const &other) const;
 
+ public:
   inline int64_t size() const;
   inline unsigned char *data() const;
   inline std::string getDataString() const;
@@ -285,10 +289,6 @@ class ProtoBufParserBase
   inline auto getFieldAs(int num) const;
   template <typename T, bool asview>
   inline auto getFieldsAs(int num) const; // T must be std::vector<Something>
-  // template <typename T>
-  // inline typename ProtoBufParserReturn::item_return_view<T, false>::type getFieldViewAs(int num) const;
-  // template <typename T>
-  // inline typename ProtoBufParserReturn::item_return_view<T, true>::type getFieldsViewAs(int num) const; // T must be std::vector<Something>
 };
 
 inline ProtoBufParserBase::ProtoBufParserBase()
@@ -921,17 +921,11 @@ inline auto ProtoBufParserBase::getFieldAs(int num) const
 
     if constexpr (std::is_base_of<ProtoBufParserBase, T>::value) // this handles std::string and ProtoBufParser<U...> ?
     {
-      //if constexpr (asview)
       return ReturnType({fielddata.first, fielddata.second, asview ? MEMTYPE::VIEWONLY : MEMTYPE::OWNING});
-      //else
-      //  return ReturnType({fielddata.first, fielddata.second});
     }
     else if constexpr (std::is_same<T, std::string>::value)
     {
-      //if constexpr (asview)
       return ReturnType({reinterpret_cast<char *>(fielddata.first), fielddata.second});
-      //else
-      //  return ReturnType({reinterpret_cast<char *>(fielddata.first), fielddata.second});
     }
     else if constexpr (std::is_same<T, unsigned char *>::value)
     {
@@ -992,7 +986,8 @@ inline auto ProtoBufParserBase::getFieldAs(int num) const
       }
     }
   }
-  return ReturnType{};
+  //return ReturnType{}; // gcc 9 does not like this...
+  return std::make_optional<ReturnType_held>();
 }
 
 // for repeated
@@ -1024,17 +1019,11 @@ inline auto ProtoBufParserBase::getFieldsAs(int num) const
 
     if constexpr (std::is_base_of<ProtoBufParserBase, HeldType_valuetype>::value) // this handles std::string and ProtoBufParser<U...> ?
     {
-      //if constexpr (asview)
       result.emplace_back(ReturnType_held{fielddata.first, fielddata.second, asview ? MEMTYPE::VIEWONLY : MEMTYPE::OWNING});
-      //else
-      //  result.emplace_back(ReturnType_held{fielddata.first, fielddata.second});
     }
     else if constexpr (std::is_same<HeldType_valuetype, std::string>::value)
     {
-      //if constexpr (asview)
       result.emplace_back(ReturnType_held{reinterpret_cast<char *>(fielddata.first), fielddata.second});
-      //else
-      //  result.emplace_back(ReturnType_held{reinterpret_cast<char *>(fielddata.first), fielddata.second});
     }
     else if constexpr (std::is_same<T, std::vector<unsigned char *>>::value)
     {
@@ -1128,112 +1117,5 @@ inline auto ProtoBufParserBase::getFieldsAs(int num) const
   }
   return result;
 }
-
-// // for repeated view
-// template <typename T>
-// inline typename ProtoBufParserReturn::item_return_view<T, true>::type ProtoBufParserBase::getFieldsViewAs(int num) const
-// {
-//   typename ProtoBufParserReturn::item_return_view<T, true>::type result; // == for example, for repeated::BYTES -> std::vector<std::pair<unsigned char *, size_t>>
-//   typedef typename ProtoBufParserReturn::item_return_view<T, true>::type::value_type held_type; //  == for example, for repeated::BYTES -> std::pair<unsigned char *, size_t>
-
-//   unsigned int pos = 0;
-//   while (true)
-//   {
-//     int32_t wiretype;
-//     std::pair<unsigned char *, uint64_t> fielddata(getFieldData(num, &wiretype, &pos));
-//     if (fielddata.first)
-//     {
-//       if constexpr (std::is_base_of<ProtoBufParserBase, held_type>::value) // this handles std::string and ProtoBufParser<U...> ?
-//         result.emplace_back(fielddata.first, fielddata.second, true);
-//       else if constexpr (std::is_same<held_type, ProtoBufParserReturn::item_return_view<protobuffer::repeated::BYTES, true>::type::value_type>::value)
-//         result.emplace_back(fielddata.first, fielddata.second);
-//       else if constexpr (std::is_constructible<held_type, char *, int64_t>::value)
-//         result.emplace_back(held_type(reinterpret_cast<char *>(fielddata.first), fielddata.second));
-//       else if constexpr (std::is_constructible<held_type, unsigned char *, int64_t>::value)
-//          result.emplace_back(held_type(fielddata.first, fielddata.second));
-//       else // maybe check return type is numerical? if constexpr (held_type == numerical type);
-//       {
-//         if (wiretype == WIRETYPE::VARINT) [[likely]] // wiretype was varint -> raw data needs to be decoded into the actual number
-//         {
-//           if constexpr (std::is_same<typename T::value_type, ZigZag32>::value ||
-//                         std::is_same<typename T::value_type, ZigZag64>::value)
-//           {
-//             unsigned int pos2 = 0;
-//             result.push_back(readVarInt(&pos2, fielddata.first, fielddata.second, true));
-//           }
-//           else
-//           {
-//             unsigned int pos2 = 0;
-//             result.push_back(readVarInt(&pos2, fielddata.first, fielddata.second));
-//           }
-//         }
-//         else // wiretype not varint -> [S]FIXED[32|64]
-//         {
-//           if (sizeof(held_type) == fielddata.second &&
-//               (wiretype == WIRETYPE::FIXED64 || wiretype == WIRETYPE::FIXED32)) [[likely]] // [float/double/fixed32/fixed64]
-//           {
-//             held_type fixednumerical;
-//             std::memcpy(reinterpret_cast<char *>(&fixednumerical), reinterpret_cast<char *>(fielddata.first), fielddata.second);
-//             result.push_back(fixednumerical);
-//           }
-//           else
-//           {
-//             // if any type, that is normally VARINT ([U|S]INT[32|64]+BOOL), is in a LENGTH_DELIMITED field
-//             // and is a repeated::-type, this indicates a 'packed' field: the wiretype and length are omitted
-//             // after the first value, instead the length indicates the total length of the pack, and values
-//             // are concatenated one after the other...
-//             if (wiretype == WIRETYPE::LENGTH_DELIMITED)
-//             {
-//               // Logger::message("Data: ", bepaald::bytesToHexString(fielddata), "(size: ", fielddata.second, ")");
-//               unsigned int pos2 = 0;
-//               while (pos2 < fielddata.second)
-//               {
-//                 if constexpr (std::is_same<typename T::value_type, ZigZag32>::value ||
-//                               std::is_same<typename T::value_type, ZigZag64>::value)
-//                   //std::cout << "Readin varint from fielddata... pos: " << pos2 << " total length: " << fielddata.second << std::endl;
-//                   result.push_back(readVarInt(&pos2, fielddata.first, fielddata.second, true));
-//                 else if constexpr (std::is_same<typename T::value_type, Fixed32>::value ||
-//                                    std::is_same<typename T::value_type, SFixed32>::value ||
-//                                    std::is_same<typename T::value_type, float>::value)
-//                 {
-//                   if (fielddata.second < pos2 + 4) [[unlikely]]
-//                     break;
-//                   held_type fixednumerical; // could be int32, int64, float or double
-//                   std::memcpy(reinterpret_cast<char *>(&fixednumerical), reinterpret_cast<char *>(fielddata.first + pos2), 4);
-//                   pos2 += 4;
-//                   result.push_back(fixednumerical);
-//                 }
-//                 else if constexpr (std::is_same<typename T::value_type, Fixed64>::value ||
-//                                    std::is_same<typename T::value_type, SFixed64>::value ||
-//                                    std::is_same<typename T::value_type, double>::value)
-//                 {
-//                   if (fielddata.second < pos2 + 8) [[unlikely]]
-//                     break;
-//                   held_type fixednumerical; // could be int32, int64, float or double
-//                   std::memcpy(reinterpret_cast<char *>(&fixednumerical), reinterpret_cast<char *>(fielddata.first + pos2), 8);
-//                   pos2 += 8;
-//                   result.push_back(fixednumerical);
-//                 }
-//                 else // VARINT ([S|U]INT[32|64]/BOOL)
-//                   result.push_back(readVarInt(&pos2, fielddata.first, fielddata.second, false));
-//                 //std::cout << "GOT : " << result.back() << std::endl;
-//                 //std::cout << "Pos now: " << pos2 << std::endl;
-//               }
-//             }
-//             else
-//             {
-//               Logger::error("ProtoBufParser: REQUESTED TYPE TOO SMALL (3). Field data size: ", fielddata.second);
-//               Logger::error_indent("Field data: ", bepaald::bytesToHexString(fielddata));
-//             }
-//           }
-//         }
-//       }
-//       pos += fielddata.second;
-//     }
-//     else
-//       break;
-//   }
-//   return result;
-// }
 
 #endif
