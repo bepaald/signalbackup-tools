@@ -553,7 +553,7 @@ long long int SignalBackup::dtCreateRecipient(SqliteDB const &ddb,
                           (res("nick_last").empty() ? res("nick_first") :
                            res("nick_first") + " " + res("nick_last")))},
                     {d_recipient_e164, res.value(0, "e164")},
-                    {d_recipient_aci, id.empty() ? res.value(0, ("uuid")) : id},
+                    {d_recipient_aci, id.empty() ? res.value(0, "uuid") : id},
                     {"pni", res.value(0, "pni")},
                     {"message_expiration_time_version", res.value(0, "expireTimerVersion")},
                     {"message_expiration_time", res.value(0, "expireTimer")},
