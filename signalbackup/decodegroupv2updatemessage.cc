@@ -35,7 +35,7 @@ std::string SignalBackup::decodeGroupV2UpdateMessage(DecryptedGroupV2Context con
   //groupv2ctx.print();
   std::string statusmsg;
 
- auto context_groupchange = groupv2ctx.getFieldView<2>();
+  auto context_groupchange = groupv2ctx.getFieldView<2>();
   if (context_groupchange.has_value())
   {
     DecryptedGroupChange groupchange = context_groupchange.value();

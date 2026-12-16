@@ -986,8 +986,7 @@ inline auto ProtoBufParserBase::getFieldAs(int num) const
       }
     }
   }
-  //return ReturnType{}; // gcc 9 does not like this...
-  return std::make_optional<ReturnType_held>();
+  return ReturnType{};
 }
 
 // for repeated

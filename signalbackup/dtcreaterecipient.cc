@@ -470,8 +470,13 @@ long long int SignalBackup::dtCreateRecipient(SqliteDB const &ddb,
   // it is possible the contacts exists already, but not as a valid Signal contact (with uuid and keys)
   // (maybe should check for username and email as well, both are also unique in the recipient table)
   SqliteDB::QueryResults existing_recipient;
-  if (!d_database.exec("SELECT _id, " + d_recipient_aci + " FROM recipient WHERE pni = ? COLLATE NOCASE OR " + d_recipient_e164 + " = ?",
-                       {res.value(0, "pni"), res.value(0, "e164")}, &existing_recipient))
+  if (!d_database.exec("SELECT _id, " + d_recipient_aci + " FROM recipient "
+                       "WHERE pni = ? COLLATE NOCASE "
+                       "OR " + d_recipient_e164 + " = ? "
+//                     "OR " + d_recipient_aci + " = ?"
+                       , {res.value(0, "pni"), res.value(0, "e164")
+                       //, id.empty() ? res("uuid") : id
+                       }, &existing_recipient))
     return -1;
 
   if (existing_recipient.rows() > 1)
@@ -548,8 +553,7 @@ long long int SignalBackup::dtCreateRecipient(SqliteDB const &ddb,
                           (res("nick_last").empty() ? res("nick_first") :
                            res("nick_first") + " " + res("nick_last")))},
                     {d_recipient_e164, res.value(0, "e164")},
-                    {d_recipient_aci, id.empty() ? res("uuid") : id},
-
+                    {d_recipient_aci, id.empty() ? res.value(0, ("uuid")) : id},
                     {"pni", res.value(0, "pni")},
                     {"message_expiration_time_version", res.value(0, "expireTimerVersion")},
                     {"message_expiration_time", res.value(0, "expireTimer")},
