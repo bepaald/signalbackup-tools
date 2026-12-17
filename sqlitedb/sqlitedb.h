@@ -382,6 +382,13 @@ inline bool SqliteDB::exec(std::string_view q, std::vector<std::any> const &para
     return false;
   }
 
+  auto bind_error = [&]()
+  {
+    Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
+    Logger::error_indent("-> Query: \"", q, "\"");
+    return false;
+  };
+
 #if __cplusplus > 201703L
   for (int i = 0; auto const &p : params)
 #else
@@ -394,172 +401,98 @@ inline bool SqliteDB::exec(std::string_view q, std::vector<std::any> const &para
     {
       //std::cout << std::endl << "PARAM LONGLONGINT" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<long long int>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::nullptr_t>(p))
     {
       //std::cout << std::endl << "PARAM NULL" << std::endl;
       if (execParamFiller(i + 1, stmt, nullptr) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::string_view>(p))
     {
       //std::cout << std::endl << "PARAM SV" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::string_view>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::pair<unsigned char *, unsigned long>>(p))
     {
       //std::cout << std::endl << "PARAM PAIR UCHAR*,ULONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::pair<unsigned char *, unsigned long>>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<int>(p))
     {
       //std::cout << std::endl << "PARAM INT" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<int>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::string>(p))
     {
       //std::cout << std::endl << "PARAM S" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::string>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<unsigned long>(p))
     {
       //std::cout << std::endl << "PARAM ULONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<unsigned long>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::pair<std::shared_ptr<unsigned char []>, unsigned long>>(p))
     {
       //std::cout << std::endl << "PARAM PAIR SHAREDPTR,ULONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::pair<std::shared_ptr<unsigned char []>, unsigned long>>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::pair<std::shared_ptr<unsigned char []>, unsigned long long>>(p))
     {
       //std::cout << std::endl << "PARAM PAIR SHAREDPTR,ULONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::pair<std::shared_ptr<unsigned char []>, unsigned long long>>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<std::pair<unsigned char *, unsigned long long>>(p))
     {
       //std::cout << std::endl << "PARAM PAIR UCHAR*,ULONGLONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<std::pair<unsigned char *, unsigned long long>>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<char const *>(p))
     {
       //std::cout << std::endl << "PARAM CHAR *" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<char const *>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<double>(p))
     {
       //std::cout << std::endl << "PARAM DOUBLE" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<double>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<unsigned int>(p))
     {
       //std::cout << std::endl << "PARAM UINT" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<unsigned int>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<unsigned char const *>(p))
     {
       //std::cout << std::endl << "PARAM UCHAR *" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<unsigned char const *>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<long>(p))
     {
       //std::cout << std::endl << "PARAM LONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<long>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
     else if (isType<unsigned long long int>(p))
     {
       //std::cout << std::endl << "PARAM ULONGLONG" << std::endl;
       if (execParamFiller(i + 1, stmt, std::any_cast<unsigned long long int>(p)) != SQLITE_OK) [[unlikely]]
-      {
-        Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-        Logger::error_indent("-> Query: \"", q, "\"");
-        return false;
-      }
+        return bind_error();
     }
-    // else if (isType<StaticTextParam>(p))
-    // {
-    //   //std::cout << std::endl << "PARAM STATIC TEXT" << std::endl;
-    //   if (execParamFiller(i + 1, std::any_cast<StaticTextParam>(p)) != SQLITE_OK) [[unlikely]]
-    //   {
-    //     Logger::error("During sqlite3_bind_*(): ", sqlite3_errmsg(d_db));
-    //     Logger::error_indent("-> Query: \"", q, "\"");
-    //     return false;
-    //   }
-    // }
     else
     {
       Logger::error("Unhandled parameter type ", p.type().name());
@@ -625,6 +558,12 @@ inline bool SqliteDB::exec(std::string_view q, std::vector<std::any> const &para
       Logger::error_indent("-> Query: \"", expanded_query, "\"");
       sqlite3_free(expanded_query);
     }
+
+    // if sqlite3_step() returns an error code as it has here, the next first call
+    // to sqlite3_reset() returns this same error code. So, we call it here, clear
+    // the statements error state, so if getStatement() retrieves it later and calls
+    // sqlite3_reset() on it, it can return SQLITE_OK if no other errors occur
+    sqlite3_reset(stmt);
 
     return false;
   }
