@@ -27,12 +27,12 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build legacy g++-13
         run: |
-          CXX=g++-13 CXXSTD="-std=c++23" bash BUILDSCRIPT.bash
-          
+          g++-13 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
+
   do-build-tests-gcc-12:
     runs-on: ubuntu-latest
     steps:
@@ -41,11 +41,11 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build legacy g++-12
         run: |
-          CXX=g++-12 CXXSTD="-std=c++23" bash BUILDSCRIPT.bash
+          g++-12 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
           
   do-build-tests-gcc-11:
     runs-on: ubuntu-22.04
@@ -55,12 +55,12 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build legacy g++-11
         run: |
-          CXX=g++-11 CXXSTD="-std=c++23" bash BUILDSCRIPT.bash
-          
+          g++-11 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
+
   do-build-tests-gcc-10:
     runs-on: ubuntu-22.04
     steps:
@@ -69,11 +69,11 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build legacy g++-10
         run: |
-          CXX=g++-10 CXXSTD="-std=c++20" bash BUILDSCRIPT.bash
+          g++-10 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
 
   # note, the doc says only 10, 11, and 12 are available
   # (https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2204-Readme.md)
@@ -87,8 +87,8 @@ jobs:
           set -x
           sudo apt-get update
           sudo add-apt-repository universe
-          sudo apt-get install --yes --no-install-recommends -V g++-9 make libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++-9 make libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build legacy g++-9
         run: |
-          CXX=g++-9 CXXFLAGSEXTRA=-Wno-attributes CXXSTD="-std=c++2a" bash BUILDSCRIPT.bash
+          g++-9 --std=c++2a -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz

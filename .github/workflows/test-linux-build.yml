@@ -27,25 +27,11 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build default
         run: |
-          g++ --std=c++2b -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1
-
-  do-build-tests-parallel-script:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install dependencies
-        run: |
-          set -x
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ make libsqlite3-dev libssl-dev libdbus-1-dev
-
-      - name: Build new script
-        run: |
-          bash BUILDSCRIPT.bash
+          g++ --std=c++23 -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
 
   do-build-tests-cmake:
     runs-on: ubuntu-latest
@@ -55,7 +41,7 @@ jobs:
         run: |
           set -x
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends -V g++ cmake pkg-config libsqlite3-dev libssl-dev libdbus-1-dev
+          sudo apt-get install --yes --no-install-recommends -V g++ cmake pkg-config libsqlite3-dev libssl-dev libdbus-1-dev zlib1g-dev
 
       - name: Build cmake
         run: |
