@@ -90,9 +90,9 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
   {
     d_rootdir = inputdir;
     for (auto const &dir_entry : std::filesystem::directory_iterator{d_rootdir})
-      if (isSnapshot(dir_entry.path()) &&
+      if (isSnapshot(dir_entry.path().string()) &&
           dir_entry.path().string() > d_snapshotdir)
-        d_snapshotdir = dir_entry.path();
+        d_snapshotdir = dir_entry.path().string();
   }
   d_filesdir = d_rootdir + "/files";
 
