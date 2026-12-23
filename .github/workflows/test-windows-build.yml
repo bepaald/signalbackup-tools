@@ -28,5 +28,5 @@ jobs:
           set UseMultiToolTask=true
           set EnforceProcessCountAcrossBuilds=true
           set MultiProcessorCompilation=true
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_VS_GLOBALS="UseMultiToolTask=true;EnforceProcessCountAcrossBuilds=true;MultiProcessorCompilation=true" -DSQLite3_INCLUDE_DIR="C:/vcpkg/packages/sqlite3_x64-windows/include/" -DSQLite3_LIBRARY="C:/vcpkg/packages/sqlite3_x64-windows/lib/sqlite3.lib" -DZLIB_INCLUDE_DIR="C:/vcpkg/packages/zlib_x64-windows/include/" -DZLIB_LIBRARY="C:/vcpkg/packages/zlib_x64-windows/lib/sqlite3.lib"
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_VS_GLOBALS="UseMultiToolTask=true;EnforceProcessCountAcrossBuilds=true;MultiProcessorCompilation=true" -DSQLite3_INCLUDE_DIR="C:/vcpkg/packages/sqlite3_x64-windows/include/" -DSQLite3_LIBRARY="C:/vcpkg/packages/sqlite3_x64-windows/lib/sqlite3.lib" -DZLIB_INCLUDE_DIR="C:/vcpkg/packages/zlib_x64-windows/include/" -DZLIB_LIBRARY="C:/vcpkg/packages/zlib_x64-windows/lib/zlib.lib"
           cmake --build build/ -- /m
