@@ -28,17 +28,17 @@
 
 /*
   message FilePointer {                           message LocatorInfo {
-    optional string contentType = 4;                bytes key = 1;
-    optional bytes incrementalMac = 5;              uint32 size = 3;  // plaintext size
-    optional uint32 incrementalMacChunkSize = 6;    optional string transitCdnKey = 4;
-    optional string fileName = 7;                   optional uint32 transitCdnNumber = 5;
-    optional uint32 width = 8;                      optional uint64 transitTierUploadTimestamp = 6;
-    optional uint32 height = 9;                     optional uint32 mediaTierCdnNumber = 7;
-    optional string caption = 10;                   optional bytes localKey = 9;
-    optional string blurHash = 11;                  oneof integrityCheck {
-    LocatorInfo locatorInfo = 13;                     bytes plaintextHash = 10;
-    ...                                               bytes encryptedDigest = 11;
-  }                                                 }
+    ...                                             bytes key = 1;
+    LocatorInfo locatorInfo = 13;                   uint32 size = 3;  // plaintext size
+    ...                                             optional string transitCdnKey = 4;
+  }                                                 optional uint32 transitCdnNumber = 5;
+                                                    optional uint64 transitTierUploadTimestamp = 6;
+                                                    optional uint32 mediaTierCdnNumber = 7;
+                                                    optional bytes localKey = 9;
+                                                    oneof integrityCheck {
+                                                      bytes plaintextHash = 10;
+                                                      bytes encryptedDigest = 11;
+                                                    }
                                                   }
 
   In a local backup, the attachment data is in [backupdir]/files/XX/[mediaName], where
@@ -92,6 +92,37 @@ long long int SignalBackup::bv2InsertAttachment(BackupV2::FilePointer const &fp,
   if (contenttype.empty())
     contenttype = fp.getFieldView<4>().value_or("application/octet-stream");
 
+  // // check if this attachment already exists in database:
+  // long long int metadata_id = havedata ?
+  //   d_database.getSingleResultAs<long long int>("SELECT _id FROM attachment_metadata WHERE plaintext_hash = ?",
+  //                                               {plaintexthash_b64}, -1) :
+  //   -1;
+
+  // if (metadata_id == -1 && havedata) // new attachment -> new metadata_id
+  // {
+  //   std::any new_amid;
+  //   if (!insertRow("attachment_metadata",
+  //                  {{"plaintext_hash", plaintexthash_b64},
+  //                   {"local_backup_key", localkey.value()}},
+  //                  "_id", &new_amid)) [[unlikely]]
+  //   {
+  //     Logger::error("Failed to insert attachment_metadata");
+
+
+  //     std::cout << "Failed to insert: " << plaintexthash_b64 << std::endl;
+  //     std::cout << "                  " << bepaald::bytesToHexString(localkey.value()) << std::endl;
+
+  //     std::cout << d_database.getSingleResultAs<long long int>("SELECT _id FROM attachment_metadata WHERE plaintext_hash = ? AND local_backup_key = ?",
+  //                                               {plaintexthash_b64, localkey.value()}, -1) << std::endl;
+
+  //     std::cout << d_database.printLineMode("SELECT * FROM attachment_metadata WHERE plaintext_hash = ?", plaintexthash_b64) << std::endl;
+
+
+  //     return -1;
+  //   }
+  //   metadata_id = std::any_cast<long long int>(new_amid);
+  // }
+
   std::any new_aid;
   if (!insertRow("attachment",
                  {{"message_id", mid},
@@ -117,9 +148,11 @@ long long int SignalBackup::bv2InsertAttachment(BackupV2::FilePointer const &fp,
                   {"display_order", display_order},
                   {"data_hash_start", plaintexthash_b64.empty() ? std::any(nullptr) : plaintexthash_b64},
                   {"data_hash_end", plaintexthash_b64.empty() ? std::any(nullptr) : plaintexthash_b64}},
+//{"metadata_id", metadata_id > -1 ? metadata_id : std::any(nullptr)}},
                  "_id", &new_aid)) [[unlikely]]
   {
     Logger::error("Failed to insert attachment");
+    //d_database.exec("DELETE FROM attachment_metadata WHERE _id = ?", metadata_id);
     return -1;
   }
   long long int aid = std::any_cast<long long int>(new_aid);

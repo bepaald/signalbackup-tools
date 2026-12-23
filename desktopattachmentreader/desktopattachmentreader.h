@@ -35,7 +35,7 @@
   version 2:
     File is encrypted:
       [=16 bytes iv=][=AES-256-CBC encrypted file, padded with zeros to some binned size, padded with AES-CBC padding to next nearest multiple of 16=][=32 bytes HMAC=]
-    the passed in key ('localKey') is base64 encoded concatenation of 32 bytes AES key + 32 bytes MAC key
+    the passed-in key ('localKey') is base64 encoded concatenation of 32 bytes AES key + 32 bytes MAC key
 */
 
 class DesktopAttachmentReader final : public AttachmentReader<DesktopAttachmentReader>
@@ -57,6 +57,7 @@ class DesktopAttachmentReader final : public AttachmentReader<DesktopAttachmentR
   ReturnCode getAttachmentData(unsigned char **data, bool verbose);
   //inline uint64_t getDecryptedSize() const;
   //decryptdata
+  inline virtual std::string getKey() const override;
  private:
   ReturnCode getEncryptedAttachment(FrameWithAttachment *frame, bool verbose);
   inline ReturnCode getRawAttachment(FrameWithAttachment *frame, bool verbose);
@@ -95,5 +96,10 @@ inline BaseAttachmentReader::ReturnCode DesktopAttachmentReader::getRawAttachmen
 //{
 //  return d_decryptedsize;
 //}
+
+inline std::string DesktopAttachmentReader::getKey() const // virtual
+{
+  return d_key;
+}
 
 #endif

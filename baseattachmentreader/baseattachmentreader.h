@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2024-2025  Selwin van Dijk
+  Copyright (C) 2024-2026  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -21,6 +21,7 @@
 #define BASEATTACHMENTREADER_H_
 
 #include <cstdint>
+#include <string>
 
 class FrameWithAttachment;
 
@@ -45,6 +46,7 @@ class BaseAttachmentReader
   inline virtual ReturnCode getAttachment(FrameWithAttachment *frame, bool verbose) = 0;
   // this can be overridden in attachment readers to do more cleanup if needed
   inline virtual void clearData() {}
+  inline virtual std::string getKey() const { return std::string(); }
 };
 
 template <typename T>

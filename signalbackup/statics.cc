@@ -539,7 +539,9 @@ std::vector<SignalBackup::DatabaseLink> const SignalBackup::s_databaselinks // s
   {
     "attachment_metadata",
     "_id",
-    {},
+    {
+      {"message", "metadata_id"}
+    },
     0
   }
 };

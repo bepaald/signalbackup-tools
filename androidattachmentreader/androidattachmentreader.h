@@ -29,6 +29,7 @@
 #include "../baseattachmentreader/baseattachmentreader.h"
 #include "../framewithattachment/framewithattachment.h"
 #include "../cryptbase/cryptbase.h"
+#include "../base64/base64.h"
 
 class AndroidAttachmentReader final : public AttachmentReader<AndroidAttachmentReader>
 {
@@ -52,6 +53,7 @@ class AndroidAttachmentReader final : public AttachmentReader<AndroidAttachmentR
   inline AndroidAttachmentReader &operator=(AndroidAttachmentReader &&other) noexcept;
   inline virtual ~AndroidAttachmentReader() override;
   inline virtual ReturnCode getAttachment(FrameWithAttachment *frame,  bool verbose) override;
+  inline virtual std::string getKey() const override;
 };
 
 inline AndroidAttachmentReader::AndroidAttachmentReader(unsigned char const *iv, uint32_t iv_size,
@@ -365,6 +367,14 @@ inline BaseAttachmentReader::ReturnCode AndroidAttachmentReader::getAttachment(F
     return ReturnCode::OK;
   }
   return ReturnCode::ERROR;
+}
+
+inline std::string AndroidAttachmentReader::getKey() const //virtual
+{
+  std::unique_ptr<unsigned char []> tmp(new unsigned char[d_cipherkey_size + d_mackey_size]);
+  std::memcpy(tmp.get(), d_cipherkey, d_cipherkey_size);
+  std::memcpy(tmp.get() + d_cipherkey_size, d_mackey, d_mackey_size);
+  return Base64::bytesToBase64String(tmp.get(), d_cipherkey_size + d_mackey_size);
 }
 
 #endif

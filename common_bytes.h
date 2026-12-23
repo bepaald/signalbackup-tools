@@ -62,11 +62,19 @@ namespace bepaald
   template <typename T, typename U>
   inline T reinterpret(U const *u);
 
-  inline consteval uint64_t operator""_KiB(unsigned long long  num)
+#if __cpp_consteval >= 201811L
+  inline consteval uint64_t operator""_KiB(unsigned long long num)
+#else
+  inline constexpr uint64_t operator""_KiB(unsigned long long num)
+#endif
   {
     return num * 1024;
   }
+#if __cpp_consteval >= 201811L
   inline consteval uint64_t operator""_MiB(unsigned long long num)
+#else
+  inline constexpr uint64_t operator""_MiB(unsigned long long num)
+#endif
   {
     return num * 1024_KiB;
   }

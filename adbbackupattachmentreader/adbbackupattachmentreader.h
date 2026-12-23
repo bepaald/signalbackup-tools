@@ -22,6 +22,7 @@
 
 #include "../baseattachmentreader/baseattachmentreader.h"
 #include "../common_filesystem.h"
+#include "../base64/base64.h"
 
 #include <memory>
 #include <cstring>
@@ -48,6 +49,7 @@ class AdbBackupAttachmentReader final : public AttachmentReader<AdbBackupAttachm
   virtual ReturnCode getAttachment(FrameWithAttachment *frame, bool verbose) override;
   ReturnCode getAttachmentData(unsigned char **data, bool verbose);
   inline int64_t size() const;
+  inline virtual std::string getKey() const override;
 };
 
 inline AdbBackupAttachmentReader::AdbBackupAttachmentReader(std::string const &path,
@@ -121,6 +123,14 @@ inline AdbBackupAttachmentReader &AdbBackupAttachmentReader::operator=(AdbBackup
 inline int64_t AdbBackupAttachmentReader::size() const
 {
   return d_size;
+}
+
+inline std::string AdbBackupAttachmentReader::getKey() const // virtual
+{
+  std::unique_ptr<unsigned char []> tmp(new unsigned char[d_encryptionkey_length + d_mackey_length]);
+  std::memcpy(tmp.get(), d_encryptionkey.get(), d_encryptionkey_length);
+  std::memcpy(tmp.get() + d_encryptionkey_length, d_mackey.get(), d_mackey_length);
+  return Base64::bytesToBase64String(tmp.get(), d_encryptionkey_length + d_mackey_length);
 }
 
 #endif
