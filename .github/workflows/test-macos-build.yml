@@ -38,7 +38,7 @@ jobs:
           echo "Trusting..."
           brew trust bepaald/signalbackup-tools          
           echo "Installing..."
-          brew install --HEAD signalbackup-tools
+          HOMEBREW_NO_INSTALL_FROM_API=1 brew install --HEAD signalbackup-tools
           echo "Testing..."
           brew test signalbackup-tools
           echo "done!"
@@ -63,7 +63,7 @@ jobs:
           echo "Trusting..."
           brew trust bepaald/signalbackup-tools          
           echo "Installing..."
-          brew install --HEAD signalbackup-tools
+          HOMEBREW_NO_INSTALL_FROM_API=1 brew install --HEAD signalbackup-tools
           echo "Testing..."
           brew test signalbackup-tools
           echo "done!"
