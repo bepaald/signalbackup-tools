@@ -21,6 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           vcpkg install sqlite3:x64-windows
+          vcpkg install zlib:x64-windows
           
       - name: Build cmake
         run: |

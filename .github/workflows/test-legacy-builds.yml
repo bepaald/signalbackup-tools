@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   do-build-tests-gcc-13:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - name: Install dependencies
@@ -34,7 +34,7 @@ jobs:
           g++-13 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
 
   do-build-tests-gcc-12:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - name: Install dependencies
@@ -73,7 +73,7 @@ jobs:
 
       - name: Build legacy g++-10
         run: |
-          g++-10 --std=c++23 -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
+          g++-10 --std=c++2a -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
 
   # note, the doc says only 10, 11, and 12 are available
   # (https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2204-Readme.md)

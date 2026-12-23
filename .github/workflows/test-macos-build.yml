@@ -29,7 +29,7 @@ jobs:
           # Error: cmake is already installed from local/pinned!
           # Please `brew uninstall cmake` first."
           # so lets try that
-          brew uninstall cmake
+          # brew uninstall cmake
 
       - name: Build
         run: |
@@ -54,7 +54,7 @@ jobs:
           # Error: cmake is already installed from local/pinned!
           # Please `brew uninstall cmake` first."
           # so lets try that
-          brew uninstall cmake
+          # brew uninstall cmake
 
       - name: Build
         run: |
