@@ -7,7 +7,7 @@ class SignalbackupTools < Formula
   head "https://github.com/bepaald/signalbackup-tools.git", branch: "master"
 
   depends_on "cmake" =>:build
-  depends_on "openssl@3"
+  depends_on "openssl"
   depends_on "sqlite"
   on_linux do
     depends_on "dbus" =>:recommended
