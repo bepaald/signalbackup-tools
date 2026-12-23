@@ -84,7 +84,7 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
            d_snapshotdir.back() == std::filesystem::path::preferred_separator)
       d_snapshotdir.pop_back();
 
-    d_rootdir = std::filesystem::absolute(d_snapshotdir).parent_path();
+    d_rootdir = std::filesystem::absolute(d_snapshotdir).parent_path().string();
   }
   else // weve been passed rootdir, find newest snapshot ourselves...
   {
