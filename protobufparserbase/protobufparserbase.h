@@ -320,7 +320,7 @@ inline ProtoBufParserBase &ProtoBufParserBase::operator=(ProtoBufParserBase cons
 
     d_size = other.d_size;
     d_viewonly = other.d_viewonly;
-    if (d_viewonly == MEMTYPE::VIEWONLY)
+    if (d_viewonly == MEMTYPE::OWNING)
     {
       d_data = new unsigned char[d_size];
       if (d_size)
@@ -498,7 +498,7 @@ bool ProtoBufParserBase::deleteFirstField(int num, T const *value [[maybe_unused
   {
     getPosAndLengthForField(num, startpos, &pos, &fieldlength);
 
-    //std::cout << "DATA: " << bepaald::bytesToHexString(d_data, d_size) << std::endl;
+    //std::cout << "DATA: " << bepaald::bytesToHexString(d_data, d_size) << " (size: " << d_size << " bytes, " << (d_viewonly == MEMTYPE::VIEWONLY ? "view only" : "owning") << ")" << std::endl;
     //std::cout << "Got requested field at pos " << pos << " (length " << fieldlength << ")" << std::endl;
     if (pos == -1 || fieldlength == -1)
       return false;

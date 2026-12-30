@@ -132,7 +132,7 @@ int main(int argc, char *argv[])
   {
     DummyBackup d(arg.verbose(), arg.truncate(), arg.showprogress());
     if (!d.ok() ||
-        !d.exportBackup(arg.generatedummy(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, false /*onlydb*/))
+        !d.exportBackup(arg.generatedummy(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, false /*onlydb*/, false /*raw*/))
       return 1;
   }
   if (!arg.generatedummyfordesktop().empty())
@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
       return 1;
     DummyBackup d(ddb, arg.verbose(), arg.truncate(), arg.showprogress());
     if (!d.ok() ||
-        !d.exportBackup(arg.generatedummyfordesktop(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, false /*onlydb*/))
+        !d.exportBackup(arg.generatedummyfordesktop(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, false /*onlydb*/, false /*raw*/))
       return 1;
   }
 
@@ -793,7 +793,7 @@ int main(int argc, char *argv[])
   if (!arg.output().empty())
   {
     sb->checkDbIntegrityInternal(true /* warnonly */);
-    if (!sb->exportBackup(arg.output(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, arg.onlydb()))
+    if (!sb->exportBackup(arg.output(), arg.opassphrase(), arg.overwrite(), SignalBackup::DROPATTACHMENTDATA, arg.onlydb(), arg.raw()))
     {
       Logger::error("Failed to export backup to '", arg.output(), "'");
       return 1;

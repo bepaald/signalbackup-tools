@@ -84,7 +84,8 @@ inline bool bepaald::isRegularFile(std::string_view path)
 inline bool bepaald::createDir(std::string_view path)
 {
   std::error_code ec;
-  return std::filesystem::create_directory(path, ec);
+  std::filesystem::create_directories(path, ec);
+  return !ec;
 }
 
 inline bool bepaald::isEmpty(std::string_view path)

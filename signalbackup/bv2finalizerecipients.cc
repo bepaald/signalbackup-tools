@@ -19,6 +19,8 @@
 
 #include "signalbackup.ih"
 
+#include "../backupv2reader/backupv2reader.h"
+
 /*
   Called once, after all recipient frames have been processed (they always come
   before any chat or chatitem).
@@ -40,25 +42,26 @@ bool SignalBackup::bv2FinalizeRecipients(BackupV2ImportState *state)
   }
 
   // find self aci
-  std::map<std::string, int> candidates;
+  // get candidates from group memberships, with no entry in recipient table:
+  std::set<std::string> candidates;
   for (auto const &[group_id, members] : state->groupmembers)
     for (auto const &[aci, role] : members)
       if (!aci.empty() && bv2GetRecipientIdForAci(aci, false) == -1)
-        ++candidates[aci];
+        candidates.insert(aci);
+  //std::cout << "Got : " << candidates.size() << " selfcandidates" << std::endl;
 
+  // verify aci against backupkey + backupid
   std::string selfaci;
-  int selfaci_count = 0;
-  for (auto const &[aci, count] : candidates)
-    if (count > selfaci_count)
+  for (auto const &c : candidates)
+    if (state->bv2r && state->bv2r->verifyAci(c))
     {
-      selfaci = aci;
-      selfaci_count = count;
+      //std::cout << "ACI VERIFIED: " << c << std::endl;
+      selfaci = c;
+      break;
     }
 
   if (!selfaci.empty())
   {
-    if (candidates.size() > 1) [[unlikely]]
-      Logger::warning("Multiple candidates for ACI of self, picked the most likely (", selfaci_count, " groups)");
     if (!d_database.exec("UPDATE recipient SET aci = ? WHERE _id = ?", {selfaci, d_selfid})) [[unlikely]]
       return false;
     d_selfuuid = selfaci;
@@ -67,6 +70,7 @@ bool SignalBackup::bv2FinalizeRecipients(BackupV2ImportState *state)
   }
   else
     Logger::warning("Failed to determine ACI of self (this is expected when not a member of any group)");
+
 
   // set group members
   for (auto const &[group_id, members] : state->groupmembers)

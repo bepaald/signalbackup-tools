@@ -36,6 +36,7 @@
 #include "../deepcopyinguniqueptr/deepcopyinguniqueptr.h"
 #include "../groupv2statusmessageproto_typedef/groupv2statusmessageproto_typedef.h"
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
+#include "../bv2framedata/bv2framedata.h"
 
 #include "../common_bytes.h"
 
@@ -83,6 +84,7 @@ class SignalPlaintextBackupDatabase;
 struct AttachmentMetadata;
 class SqlStatementFrame;
 class AdbBackupDatabase;
+class BackupV2Reader;
 
 class SignalBackup
 {
@@ -92,6 +94,9 @@ class SignalBackup
  protected:
   MemSqliteDB d_database; // size 192
   FileEncryptor d_fe; // size 136
+#ifdef BEPAALD_BV2OUTPUT_TEST
+  BV2FrameData d_bv2framedata;
+#endif
   std::map<std::pair<uint64_t, int64_t>, DeepCopyingUniquePtr<AttachmentFrame>> d_attachments; //maps <rowid,uniqueid> to attachment
   std::map<uint64_t, DeepCopyingUniquePtr<StickerFrame>> d_stickers; //maps <sticker._id> to sticker
   std::string d_filename;
@@ -250,7 +255,7 @@ class SignalBackup
   inline SignalBackup(SignalBackup &&other) = default;
   inline SignalBackup &operator=(SignalBackup &&other) = default;
   [[nodiscard]] bool exportBackup(std::string const &filename, std::string const &passphrase,
-                                  bool overwrite, bool keepattachmentdatainmemory, bool onlydb = false);
+                                  bool overwrite, bool keepattachmentdatainmemory, bool onlydb, bool raw);
   bool exportXml(std::string const &filename, bool overwrite, std::string self, bool onlyinsecure, bool includemms, bool keepattachmentdatainmemory);
   bool exportCsv(std::string const &filename, std::string const &table, bool overwrite) const;
   void listThreads() const;
@@ -350,7 +355,8 @@ class SignalBackup
  protected:
   [[nodiscard]] bool exportBackupToFile(std::string const &filename, std::string const &passphrase,
                                         bool overwrite, bool keepattachmentdatainmemory);
-  [[nodiscard]] bool exportBackupToDir(std::string const &directory, bool overwrite, bool keepattachmentdatainmemory, bool onlydb);
+  [[nodiscard]] bool exportBackupToDir(std::string const &directory, std::string const &passphrase, bool overwrite,
+                                       bool keepattachmentdatainmemory, bool onlydb, bool raw);
   void initFromFile();
   void initFromDir(std::string const &inputdir, bool replaceattachments, bool inserthugeattachments);
   void updateThreadsEntries(long long int thread = -1);
@@ -644,6 +650,7 @@ class SignalBackup
   bool isBackupV2(std::string const &dir) const;
   struct BackupV2ImportState
   {
+    BackupV2Reader const *bv2r = nullptr;
     std::string filesdir;
     std::map<uint64_t, long long int> recipients;                  // backup recipient id -> recipient._id
     std::map<uint64_t, std::pair<long long int, uint64_t>> chats;  // backup chat id -> [thread._id, backup recipient id]

@@ -86,7 +86,12 @@ long long int SignalBackup::bv2InsertAttachment(BackupV2::FilePointer const &fp,
     }
   }
 
+  // auto localkey = Base64::base64StringToBytes(localkey_b64);
+  // std::cout << "LOCALKEY: " << bepaald::bytesToHexString(localkey.first, localkey.second) << std::endl;
+  // delete[] localkey.first;
+  // std::cout << "DATAPATH: " << datapath << " " << "SIZE: " << size << std::endl;
   bool havedata = !datapath.empty() && size > 0 && bepaald::isRegularFile(datapath);
+  // std::cout << "HAVE: " << havedata << std::endl;
 
   std::string contenttype = contenttype_override;
   if (contenttype.empty())

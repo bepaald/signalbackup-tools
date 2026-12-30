@@ -24,17 +24,18 @@
 #include <string>
 
 #include "../logger/logger.h"
+#include "../backupv2common/backupv2common.h"
+#include "../protobufparser/protobufparser.h"
+#include "../backupv2proto_typedef/backupv2proto_typedef.h"
 
 #include <zlib.h>
 
-class BackupV2Reader
+class BackupV2Reader : private BackupV2Common
 {
-  static constexpr size_t d_hmackey_size{32};
-  static constexpr size_t d_aeskey_size{32};
-
-  std::pair<std::unique_ptr<unsigned char []>, size_t> d_hmac_aes_keys;
+  BackupV2::BackupInfo d_bi_frame;
   std::unique_ptr<unsigned char []> d_main_data_gzipped;
   std::unique_ptr<unsigned char []> d_gzip_output;
+  std::pair<std::unique_ptr<unsigned char []>, size_t> d_backupid;
   size_t d_main_data_gzipped_size;
   size_t d_gunzip_buffer;
   int d_gzip_res;
@@ -42,8 +43,6 @@ class BackupV2Reader
   float d_gzip_current_block_in;
   unsigned int d_gzip_pos;
   z_stream d_gunzip_stream;
-  unsigned char *d_hmackey;
-  unsigned char *d_aeskey;
   std::string d_passphrase;
   std::string d_rootdir;
   std::string d_snapshotdir;
@@ -62,9 +61,11 @@ class BackupV2Reader
   std::pair<unsigned char *, size_t> getFrame();
   inline float progress() const;
   inline std::string const &filesDir() const;
-
+  auto const &getBackupInfoFrame() const { return d_bi_frame; }
+  auto const &getBackupId() const { return d_backupid; }
+  bool verifyAci(std::string const &aci) const;
  private:
-  std::string readPassphrase(std::string_view passphrase) const;
+  //std::string readPassphrase(std::string_view passphrase) const;
   bool getKeys();
   bool readMain();
 

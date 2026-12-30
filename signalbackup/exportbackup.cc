@@ -22,18 +22,19 @@
 #include "../common_filesystem.h"
 
 bool SignalBackup::exportBackup(std::string const &filename, std::string const &passphrase, bool overwrite,
-                                bool keepattachmentdatainmemory, bool onlydb)
+                                bool keepattachmentdatainmemory, bool onlydb, bool raw)
 {
   // if output is existing directory, or doesn't exist but ends in directory delim. -> output to dir
-  if ((bepaald::fileOrDirExists(filename) && bepaald::isDir(filename)) ||
+  if (d_isbackupv2 ||
+      (bepaald::fileOrDirExists(filename) && bepaald::isDir(filename)) ||
       (!bepaald::fileOrDirExists(filename) &&
       (filename.back() == '/' || filename.back() == std::filesystem::path::preferred_separator)))
-    return exportBackupToDir(filename, overwrite, keepattachmentdatainmemory, onlydb);
+    return exportBackupToDir(filename, passphrase, overwrite, keepattachmentdatainmemory, onlydb, raw);
 
-  // export to file
+  // export to file // unreachable
   if (d_isbackupv2) [[unlikely]]
   {
-    Logger::error("Writing a backup file from a Backup V2 is not (yet) supported. The result would not be a complete,");
+    Logger::error("Creating a V1 backup file from a Backup V2 is not (yet?) supported. The result would not be a complete,");
     Logger::error_indent("restorable backup. Exporting (HTML/TXT/...) or writing to a directory does work.");
     return false;
   }

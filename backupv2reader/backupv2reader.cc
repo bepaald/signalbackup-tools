@@ -20,6 +20,7 @@
 #include "backupv2reader.h"
 
 #include "../common_be.h"
+#include "../common_bytes.h"
 #include "../common_filesystem.h"
 
 /*
@@ -46,16 +47,17 @@
     and process the protobuf Frames inside.
 */
 
+using bepaald::operator""_MiB;
+
 BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view passphrase, bool verbose)
   :
+  BackupV2Common(passphrase, verbose),
   d_main_data_gzipped_size(0),
-  d_gunzip_buffer(487),//(10 * 1024 * 1024), // 10MB // interesting values: 44, 487
+  d_gunzip_buffer(10_MiB),//(10 * 1024 * 1024), // 10MB // interesting values: 44, 487
   d_gzip_res(0),
   d_gzip_previous_blocks_in(0),
   d_gzip_current_block_in(0),
   d_gzip_pos(0),
-  d_hmackey(nullptr),
-  d_aeskey(nullptr),
   d_gzipstream_initialized(false),
   d_have_backupinfo(false),
   d_gzip_reset(true),
@@ -103,10 +105,10 @@ BackupV2Reader::BackupV2Reader(std::string const &inputdir, std::string_view pas
 
   d_passphrase = readPassphrase(passphrase);
 
-  d_ok = (d_passphrase.size() == 64 &&
-          bepaald::isDir(d_snapshotdir) &&
-          bepaald::isDir(d_filesdir) &&
-          bepaald::isDir(d_rootdir)) &&
-          getKeys() &&
-          readMain();
+  d_ok = BackupV2Common::ok() &&
+    (bepaald::isDir(d_snapshotdir) &&
+     bepaald::isDir(d_filesdir) &&
+     bepaald::isDir(d_rootdir)) &&
+    getKeys() &&
+    readMain();
 }

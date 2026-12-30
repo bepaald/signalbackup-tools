@@ -32,14 +32,18 @@ struct Base64
 {
  public:
   inline static std::string bytesToBase64String(unsigned char const *data, size_t size);
+  inline static std::string bytesToBase64String(std::unique_ptr<unsigned char[]> const &data, size_t size);
   inline static std::string bytesToBase64String(std::pair<unsigned char const *, size_t> const &data);
+  inline static std::string bytesToBase64String(std::pair<std::unique_ptr<unsigned char[]>, size_t> const &data);
   // template <typename T>
   // inline static std::pair<unsigned char*, size_t> base64StringToBytes(T const &str,
   //                                                                     typename std::enable_if<std::is_same_v<T, std::string> || std::is_same_v<T, std::string_view>>::type *dummy = nullptr);
   inline static std::pair<unsigned char*, size_t> base64StringToBytes(std::string_view str);
+ private:
+  inline static std::string bytesToBase64StringImpl(unsigned char const *data, size_t size);
 };
 
-inline std::string Base64::bytesToBase64String(unsigned char const *data, size_t size)
+inline std::string Base64::bytesToBase64StringImpl(unsigned char const *data, size_t size)
 {
   size_t base64length = ((4 * size / 3) + 3) & ~3;
   std::unique_ptr<unsigned char[]> output(new unsigned char[base64length + 1]); // +1 for terminating null
@@ -51,9 +55,24 @@ inline std::string Base64::bytesToBase64String(unsigned char const *data, size_t
   return std::string(reinterpret_cast<char *>(output.get()), base64length);
 }
 
+inline std::string Base64::bytesToBase64String(unsigned char const *data, size_t size)
+{
+  return bytesToBase64StringImpl(data, size);
+}
+
+inline std::string Base64::bytesToBase64String(std::unique_ptr<unsigned char[]> const &data, size_t size)
+{
+  return bytesToBase64StringImpl(data.get(), size);
+}
+
 inline std::string Base64::bytesToBase64String(std::pair<unsigned char const *, size_t> const &data)
 {
-  return bytesToBase64String(data.first, data.second);
+  return bytesToBase64StringImpl(data.first, data.second);
+}
+
+inline std::string Base64::bytesToBase64String(std::pair<std::unique_ptr<unsigned char[]>, size_t> const &data)
+{
+  return bytesToBase64StringImpl(data.first.get(), data.second);
 }
 
 inline std::pair<unsigned char*, size_t> Base64::base64StringToBytes(std::string_view str)

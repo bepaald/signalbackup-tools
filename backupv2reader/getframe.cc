@@ -116,6 +116,11 @@ std::pair<unsigned char *, size_t> BackupV2Reader::getFrame()
         {
           // BackupV2::BackupInfo bi(d_gzip_output.get() + pos + iter, size);
           // bi.print();
+
+#ifdef BEPAALD_BV2OUTPUT_TEST
+          d_bi_frame = BackupV2::BackupInfo(d_gzip_output.get() + d_gzip_pos + iter, size);
+#endif
+
           d_have_backupinfo = true;
           d_gzip_pos += size + iter;
           if (d_gzip_pos == d_gunzip_buffer) [[unlikely]]                                     // OPTION (3b)

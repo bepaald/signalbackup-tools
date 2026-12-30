@@ -98,9 +98,17 @@ message Metadata {
   uint32 version = 1;
   EncryptedBackupId backupId = 2; // used to decrypt the backup file knowing only the Account Entropy Pool
 }
+
+message FilesFrame {
+  oneof item {
+    string mediaName = 1;
+  }
+}
+
 */
 typedef ProtoBufParser<protobuffer::optional::BYTES, protobuffer::optional::BYTES> EncryptedBackupId;
 typedef ProtoBufParser<protobuffer::optional::UINT32, EncryptedBackupId> Metadata;
+typedef ProtoBufParser<protobuffer::optional::STRING> FilesFrame;
 
 typedef ProtoBufParser<protobuffer::optional::UINT64, // 1, version
                        protobuffer::optional::UINT64, // 2, backuptime(ms)
@@ -250,7 +258,8 @@ typedef ProtoBufParser<protobuffer::optional::BYTES, // profilekey
                        protobuffer::optional::STRING, // bio text
                        protobuffer::optional::STRING, // bio emoji
                        protobuffer::DUMMY, // 15, actual dummy
-                       IOSSpecificSettings
+                       IOSSpecificSettings,
+                       protobuffer::optional::STRING // 17, avatarurl
                        > AccountData;
 
 typedef ProtoBufParser<protobuffer::optional::STRING, // givenname

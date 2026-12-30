@@ -50,6 +50,7 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
     }
 
     BackupV2ImportState state;
+    state.bv2r = &bv2reader;
     state.filesdir = bv2reader.filesDir();
     state.now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 
@@ -67,6 +68,11 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
       // done
       if (!framedata || framesize == 0)
         break;
+
+#ifdef BEPAALD_BV2OUTPUT_TEST
+      d_bv2framedata.frames.emplace_back(BackupV2::Frame{framedata, framesize});
+      //d_bv2framedata.frames.back().print();
+#endif
 
       if (!handleFrame(framedata, framesize, &state)) [[unlikely]]
       {
@@ -95,6 +101,13 @@ void SignalBackup::initFromDir(std::string const &inputdir, bool replaceattachme
     }
 
     d_database.exec("COMMIT TRANSACTION");
+
+#ifdef BEPAALD_BV2OUTPUT_TEST
+    d_bv2framedata.backupinfo_frame = bv2reader.getBackupInfoFrame();
+
+    // save backupid
+    d_bv2framedata.backupid_b64 = Base64::bytesToBase64String(bv2reader.getBackupId());
+#endif
 
     Logger::message("Read ", d_database.getSingleResultAs<long long int>("SELECT COUNT(*) FROM recipient", 0), " recipients, ",
                     d_database.getSingleResultAs<long long int>("SELECT COUNT(*) FROM thread", 0), " chats, ",

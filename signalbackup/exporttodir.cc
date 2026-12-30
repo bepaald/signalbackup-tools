@@ -19,12 +19,180 @@
 
 #include "signalbackup.ih"
 
-bool SignalBackup::exportBackupToDir(std::string const &directory, bool overwrite, bool keepattachmentdatainmemory, bool onlydb)
+#ifdef BEPAALD_BV2OUTPUT_TEST
+#include "../backupv2writer/backupv2writer.h"
+#include "../bv2framedata/bv2framedata.h"
+#endif
+
+bool SignalBackup::exportBackupToDir(std::string const &directory, std::string const &passphrase [[maybe_unused]], bool overwrite,
+                                     bool keepattachmentdatainmemory, bool onlydb, bool raw [[maybe_unused]])
 {
-  Logger::message("\nExporting backup into '", directory, "/'");
+  Logger::message("\nExporting backup to '", directory, "'");
 
   if (!prepareOutputDirectory(directory, overwrite))
     return false;
+
+#ifdef BEPAALD_BV2OUTPUT_TEST
+  if (d_isbackupv2 && !raw)
+  {
+    std::string newpw = passphrase;
+    if (newpw.empty())
+      newpw = d_passphrase;
+    if (newpw.empty())
+    {
+      Logger::error("Need password to create encrypted backup file.");
+      return false;
+    }
+    BackupV2Writer bv2writer(directory, newpw, newpw != d_passphrase,
+                             d_bv2framedata.backupid_b64, "",//d_selfuuid,
+                             d_verbose);
+    if (!bv2writer.ok()) [[unlikely]]
+    {
+      Logger::error("Error creating BackupV2Writer");
+      return false;
+    }
+
+    // generate frames here, retrieve what's missing from BV2FrameData
+    // order of frames is important!
+    // when the input is something with an attachment, get the data and
+    // the localkey from d_attachments[]->attachmentData() and
+    // d_attachments[]->reader()->getKey()
+
+    // first BackupInfo frame
+    if (!bv2writer.writeHeader(d_bv2framedata.backupinfo_frame.data(), d_bv2framedata.backupinfo_frame.size())) [[unlikely]]
+    {
+      Logger::error("Failed to write BackupInfo frame");
+      return false;
+    }
+
+    std::vector<decltype(d_attachments.begin())> writtenattachments;
+
+    for (auto &f : d_bv2framedata.frames)
+    {
+      //Logger::message("OUTPUT HANDLING FRAME:");
+      //f.print();
+
+      // just for testing, change the localkey for attachments...
+      // !note this is technically not correct! multiple different
+      // attachments could have the same localkey
+      // get attachment... (for standard message?)
+      // frame -(4)> chatitem -(11)> standard message -(3)> messageattachment -(1)> LocatorInfo -(13)> FilePointer -(9/10)> 'LocalKey'/'PlainTextHash'
+      auto standardmessage = f.getField<4, 11>();
+      if (standardmessage.has_value())
+      {
+        auto msg_attachments = standardmessage->getFieldView<3>();
+        std::vector<BackupV2::MessageAttachment> new_msg_attachments;
+        for (unsigned int i = 0; i < msg_attachments.size(); ++i)
+        {
+          //Logger::message(" *** ", msg_attachments.size(), " Attachments");
+          auto locator_info_field = msg_attachments[i].getField<1, 13>();
+          if (!locator_info_field.has_value())
+            continue;
+
+          auto localkey_field = locator_info_field->getField<9>();
+          if (!localkey_field.has_value())
+            continue;
+
+          std::string localkey_b64 = Base64::bytesToBase64String(localkey_field.value().first.get(), localkey_field.value().second);
+
+
+          for (auto it = d_attachments.begin(); it != d_attachments.end(); it++)
+          {
+            if (it->second->reader()->getKey() == localkey_b64)
+            {
+              bool badmac = false;
+              auto data = it->second->attachmentData(d_verbose, &badmac);
+              auto data_size = it->second->length();
+
+              auto [localkey, localkey_size] = Base64::base64StringToBytes(localkey_b64);
+              localkey[0] += 1;
+
+              if (!bv2writer.writeAttachment(data, data_size, localkey, localkey_size))
+              {
+                Logger::error("writing attachment");
+                if (localkey)
+                  delete[] localkey;
+                continue;
+              }
+              writtenattachments.push_back(it);
+
+              // change the localkey in the frame...
+              BackupV2::MessageAttachment new_msg_attachment(msg_attachments[i].data(), msg_attachments[i].size());
+              //new_msg_attachment.print();
+              auto locatorinfo = msg_attachments[i].getField<1>();
+              auto filepointer = locatorinfo->getField<13>();
+              filepointer->deleteFields(9);
+              filepointer->addField<9>({localkey, localkey_size});
+              locatorinfo->deleteFields(13);
+              locatorinfo->addField<13>(filepointer.value());
+              new_msg_attachment.deleteFields(1);
+              new_msg_attachment.addField<1>(locatorinfo.value());
+              new_msg_attachments.push_back(new_msg_attachment);
+              //new_msg_attachment.print();
+
+              //std::cout << "NEW LOCALKEY: " << bepaald::bytesToHexString(localkey, localkey_size) << std::endl;
+
+              if (localkey)
+                delete[] localkey;
+            }
+          }
+        }
+
+        if (new_msg_attachments.size())
+        {
+          standardmessage->deleteFields(3);
+          for (unsigned int i = 0; i < new_msg_attachments.size(); ++i)
+            standardmessage->addField<3>(new_msg_attachments[i]);
+          auto field4 = f.getField<4>();
+          field4->deleteFields(11);
+          field4->addField<11>(standardmessage.value());
+          f.deleteFields(4);
+          f.addField<4>(field4.value());
+        }
+
+      }
+
+      //f.print();
+
+      int32_t frame_type = f.getFirstFieldNumber();
+      if (!bv2writer.writeFrame(f.data(), f.size(), frame_type)) [[unlikely]]
+      {
+        Logger::error("Failed to write frame:");
+        f.print();
+        return false;
+      }
+    }
+
+    // write attachments not in standardmessage/messageattachment:
+    for (auto it = d_attachments.begin(); it != d_attachments.end(); it++)
+    {
+      if (std::find(writtenattachments.begin(), writtenattachments.end(), it) == writtenattachments.end())
+      {
+        bool badmac = false;
+        auto data = it->second->attachmentData(d_verbose, &badmac);
+        auto data_size = it->second->length();
+        std::string localkey_b64 = it->second->reader()->getKey();
+        auto [localkey, localkey_size] = Base64::base64StringToBytes(localkey_b64);
+        if (!bv2writer.writeAttachment(data, data_size, localkey, localkey_size))
+        {
+          Logger::error("writing attachment");
+          if (localkey)
+            delete[] localkey;
+          continue;
+        }
+        //else
+          //std::cout << "Wrote attachment, localkey: " << localkey_b64 << std::endl;
+
+        if (localkey)
+          delete[] localkey;
+      }
+    }
+
+    return bv2writer.finish();
+  }
+#endif
+
+  // else, not backupv2, or raw requested
 
   bool exportok = true;
 

@@ -17,13 +17,13 @@
   along with signalbackup-tools.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include "backupv2reader.h"
+#include "backupv2common.ih"
 
 #include <string>
 #include "../logger/logger.h"
 #include "../common_filesystem.h"
 
-std::string BackupV2Reader::readPassphrase(std::string_view data) const
+std::string BackupV2Common::readPassphrase(std::string_view data) const
 {
   std::string ipp;
   if (bepaald::isRegularFile(data))
