@@ -19,6 +19,8 @@
 
 #include "backupv2writer.ih"
 
+#include <array>
+
 #include "../common_bytes.h"
 #include "../backupv2proto_typedef/backupv2proto_typedef.h"
 #include "../protobufparser/protobufparser.h"

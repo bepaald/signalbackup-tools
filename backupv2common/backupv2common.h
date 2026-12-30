@@ -20,7 +20,9 @@
 #ifndef BACKUPV2COMMON_H_
 #define BACKUPV2COMMON_H_
 
+#include <string>
 #include <string_view>
+#include <utility>
 #include <memory>
 
 class BackupV2Common
