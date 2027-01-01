@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2026  Selwin van Dijk
+  Copyright (C) 2026-2027  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -66,7 +66,7 @@ bool SignalBackup::bv2FinalizeRecipients(BackupV2ImportState *state)
       return false;
     d_selfuuid = selfaci;
     if (d_verbose) [[unlikely]]
-      Logger::message("Determined self ACI: ", selfaci);
+      Logger::message("Determined self ACI: ", d_selfuuid);
   }
   else
     Logger::warning("Failed to determine ACI of self (this is expected when not a member of any group)");

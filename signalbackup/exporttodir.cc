@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2019-2026  Selwin van Dijk
+  Copyright (C) 2019-2027  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -44,7 +44,7 @@ bool SignalBackup::exportBackupToDir(std::string const &directory, std::string c
       return false;
     }
     BackupV2Writer bv2writer(directory, newpw, newpw != d_passphrase,
-                             d_bv2framedata.backupid_b64, "",//d_selfuuid,
+                             d_bv2framedata.backupid_b64, d_selfuuid,
                              d_verbose);
     if (!bv2writer.ok()) [[unlikely]]
     {

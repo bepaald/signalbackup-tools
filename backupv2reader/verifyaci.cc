@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2026  Selwin van Dijk
+  Copyright (C) 2026-2027  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
