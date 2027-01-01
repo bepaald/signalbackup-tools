@@ -91,4 +91,4 @@ jobs:
 
       - name: Build legacy g++-9
         run: |
-          g++-9 --std=c++2a -Wno-attributes -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz
+          g++-9 --std=c++2a -Wno-attributes -fconcepts -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include */*.cc *.cc -o signalbackup-tools -lcrypto -lsqlite3 -ldbus-1 -lz

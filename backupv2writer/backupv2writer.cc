@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2026  Selwin van Dijk
+  Copyright (C) 2026-2027  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -54,6 +54,10 @@ BackupV2Writer::BackupV2Writer(std::string_view outdir, std::string_view passphr
     Logger::error("Creating IV");
     return;
   }
+#ifdef BEPAALD_REPRODUCABLE
+  std::memset(iv, 0, iv_size);
+#endif
+
   std::memset(iv + iv_size_unpadded, 0, 4);
 
   std::unique_ptr<unsigned char[]> backupid;
@@ -172,6 +176,9 @@ BackupV2Writer::BackupV2Writer(std::string_view outdir, std::string_view passphr
     Logger::error("Creating IV");
     return;
   }
+#ifdef BEPAALD_REPRODUCABLE
+  std::memset(main_iv, 0, main_iv_size);
+#endif
 
   d_fe.reset(new FileEncryptor(d_rootdir + "/" + d_snapshotdir,
                                d_hmackey, d_hmackey_size,

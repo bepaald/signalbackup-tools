@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2026  Selwin van Dijk
+  Copyright (C) 2026-2027  Selwin van Dijk
 
   This file is part of signalbackup-tools.
 
@@ -32,6 +32,8 @@
 #include "../logger/logger.h"
 #include "../backupv2common/backupv2common.h"
 #include "../compressor/compressor.h"
+
+class FrameWithAttachment;
 
 class BackupV2Writer : private BackupV2Common
 {
@@ -197,6 +199,7 @@ class BackupV2Writer : private BackupV2Common
   BackupV2Writer(BackupV2Writer const &other) = delete;
   bool writeFrame(unsigned char *data, uint64_t datasize, int frametype, bool last = false);
   bool writeHeader(unsigned char *data, uint64_t datasize);
+  bool writeAttachment(FrameWithAttachment *atframe);
   bool writeAttachment(unsigned char *data, uint64_t datasize,
                        unsigned char *localkey, uint64_t localkey_size,
                        unsigned char *hash = nullptr, uint64_t hashsize = 0);

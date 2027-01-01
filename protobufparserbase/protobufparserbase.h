@@ -30,6 +30,9 @@
 #include "../logger/logger.h"
 
 template<typename T>
+using remove_cv_ref = std::remove_cv<typename std::remove_reference<T>::type>;
+
+template<typename T>
 struct is_vector : public std::false_type {};
 
 template<typename T, typename A>

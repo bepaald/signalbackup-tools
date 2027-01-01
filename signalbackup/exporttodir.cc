@@ -118,19 +118,20 @@ bool SignalBackup::exportBackupToDir(std::string const &directory, std::string c
 
               // change the localkey in the frame...
               BackupV2::MessageAttachment new_msg_attachment(msg_attachments[i].data(), msg_attachments[i].size());
-              //new_msg_attachment.print();
-              auto locatorinfo = msg_attachments[i].getField<1>();
-              auto filepointer = locatorinfo->getField<13>();
-              filepointer->deleteFields(9);
-              filepointer->addField<9>({localkey, localkey_size});
-              locatorinfo->deleteFields(13);
-              locatorinfo->addField<13>(filepointer.value());
-              new_msg_attachment.deleteFields(1);
-              new_msg_attachment.addField<1>(locatorinfo.value());
-              new_msg_attachments.push_back(new_msg_attachment);
-              //new_msg_attachment.print();
+              new_msg_attachment.setField<1,13,9>(std::pair<unsigned char *, uint64_t>{localkey, localkey_size}); // should check return value
 
-              //std::cout << "NEW LOCALKEY: " << bepaald::bytesToHexString(localkey, localkey_size) << std::endl;
+              ////new_msg_attachment.print();
+              // auto locatorinfo = msg_attachments[i].getField<1>();
+              // auto filepointer = locatorinfo->getField<13>();
+              // filepointer->deleteFields(9);
+              // filepointer->addField<9>({localkey, localkey_size});
+              // locatorinfo->deleteFields(13);
+              // locatorinfo->addField<13>(filepointer.value());
+              // new_msg_attachment.deleteFields(1);
+              // new_msg_attachment.addField<1>(locatorinfo.value());
+
+              new_msg_attachments.push_back(new_msg_attachment);
+              // new_msg_attachment.print();
 
               if (localkey)
                 delete[] localkey;
@@ -140,14 +141,16 @@ bool SignalBackup::exportBackupToDir(std::string const &directory, std::string c
 
         if (new_msg_attachments.size())
         {
-          standardmessage->deleteFields(3);
-          for (unsigned int i = 0; i < new_msg_attachments.size(); ++i)
-            standardmessage->addField<3>(new_msg_attachments[i]);
-          auto field4 = f.getField<4>();
-          field4->deleteFields(11);
-          field4->addField<11>(standardmessage.value());
-          f.deleteFields(4);
-          f.addField<4>(field4.value());
+          f.setField<4,11,3>(new_msg_attachments); // should check return value
+
+          // standardmessage->deleteFields(3);
+          // for (unsigned int i = 0; i < new_msg_attachments.size(); ++i)
+          //   standardmessage->addField<3>(new_msg_attachments[i]);
+          // auto field4 = f.getField<4>();
+          // field4->deleteFields(11);
+          // field4->addField<11>(standardmessage.value());
+          // f.deleteFields(4);
+          // f.addField<4>(field4.value());
         }
 
       }
@@ -168,23 +171,11 @@ bool SignalBackup::exportBackupToDir(std::string const &directory, std::string c
     {
       if (std::find(writtenattachments.begin(), writtenattachments.end(), it) == writtenattachments.end())
       {
-        bool badmac = false;
-        auto data = it->second->attachmentData(d_verbose, &badmac);
-        auto data_size = it->second->length();
-        std::string localkey_b64 = it->second->reader()->getKey();
-        auto [localkey, localkey_size] = Base64::base64StringToBytes(localkey_b64);
-        if (!bv2writer.writeAttachment(data, data_size, localkey, localkey_size))
+        if (!bv2writer.writeAttachment(it->second.get()))
         {
           Logger::error("writing attachment");
-          if (localkey)
-            delete[] localkey;
           continue;
         }
-        //else
-          //std::cout << "Wrote attachment, localkey: " << localkey_b64 << std::endl;
-
-        if (localkey)
-          delete[] localkey;
       }
     }
 

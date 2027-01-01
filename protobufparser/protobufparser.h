@@ -94,6 +94,85 @@ class ProtoBufParser : public ProtoBufParserBase
     return addFieldInternal<idx>(value);
   }
 
+  /*
+   * setField<idx1, ...idxN>(val)
+   * will delete any existing field idxN, and set a new field idxN to val
+   * idx1...idx(N-1) must be non-repeated protobuffer types
+   */
+  template <int idx>
+  inline bool setField(typename std::remove_reference<decltype(std::get<adjustIndex<idx>() - 1>(std::tuple<Spec...>()))>::type const &value)
+  {
+    deleteFields(idx);
+    if constexpr (is_vector<typename remove_cv_ref<decltype(value)>::type>{})
+      for (unsigned int i = 0; i < value.size(); ++i)
+      {
+        if (!addField<idx>(value[i]))
+          return false;
+        return true;
+      }
+    else
+      return addField<idx>(value);
+  }
+
+  template <int idx1, int idx2>
+  inline bool setField(auto const &value)
+  //inline bool setField(typename std::remove_reference<decltype(std::get<adjustIndex<idx2>() - 1>(std::tuple<Spec...>()))>::type const &value)
+  {
+    auto idx1_saved_field = getField<idx1>();
+
+    if (idx1_saved_field.has_value())
+    {
+      idx1_saved_field->deleteFields(idx2); // delete any existing idx2 fields
+      if constexpr (is_vector<typename remove_cv_ref<decltype(value)>::type>{})
+        for (unsigned int i = 0; i < value.size(); ++i)
+        {
+          if (!idx1_saved_field->template addField<idx2>(value[i]))
+            return false;
+        }
+      else
+      {
+        if (!idx1_saved_field->template addField<idx2>(value))
+          return false;
+      }
+      deleteFields(idx1);
+      return addField<idx1>(idx1_saved_field.value());
+    }
+    else
+    {
+      typename std::remove_reference<decltype(std::get<adjustIndex<idx1>() - 1>(std::tuple<Spec...>()))>::type idx1_new_field;
+      if constexpr (is_vector<typename remove_cv_ref<decltype(value)>::type>{})
+        for (unsigned int i = 0; i < value.size(); ++i)
+        {
+          if (!idx1_new_field.template addField<idx2>(value[i]))
+            return false;
+        }
+      else
+        if (!idx1_new_field.template addField<idx2>(value))
+          return false;
+      return addField<idx1>(idx1_new_field);
+    }
+  }
+
+  template <int idx1, int idx2, int... rest>
+  inline std::enable_if<sizeof...(rest) >= 1, bool>::type setField(auto const &value)
+  {
+    auto idx1_saved_field = getField<idx1>();
+    if (idx1_saved_field.has_value())
+    {
+      if (!idx1_saved_field->template setField<idx2, rest...>(value))
+        return false;
+      deleteFields(idx1);
+      return addField<idx1>(idx1_saved_field.value());
+    }
+    else
+    {
+      typename std::remove_reference<decltype(std::get<adjustIndex<idx1>() - 1>(std::tuple<Spec...>()))>::type idx1_new_field;
+      if (!idx1_new_field.template setField<idx2, rest...>(value))
+        return false;
+      return addField<idx1>(idx1_new_field);
+    }
+  }
+
   inline void print(int indent = 0) const;
 
   inline void checkBufferFields(std::string_view pb_messagename, std::vector<int> &fields) const;
